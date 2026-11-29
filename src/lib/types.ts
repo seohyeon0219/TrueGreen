@@ -65,6 +65,7 @@ export type Segment = {
   idx: number;                  // 0부터
   fromSeq: number;
   toSeq: number;
+  dir?: "up" | "down";          // 초기 예시 데이터에는 방향이 생략되어 있다
   distanceM: number;            // 구간거리 (m)
 };
 
@@ -72,7 +73,7 @@ export type Scope = {
   id: string;                   // "all", "cheongna-core"
   label: string;                // 메뉴에 보일 이름
   segmentIdx: number[];         // 포함 구간
-  // TBD(태동): 구간만 추가 운행할 때 회차 거리 가정 (m). "all"이면 0
+  // 기존 구간 합계 필드. 부분 구간은 정류장 쌍별 turnarounds를 사용한다.
   turnaroundM: number | null;
 };
 
@@ -80,9 +81,9 @@ export type HourlySegment = {
   dayType: DayType;
   hour: number;                 // 0–23
   segmentIdx: number;
-  onboard: number;              // 구간 재차승객수 (통행)
+  onboard: number | null;              // 구간 재차승객수 (통행)
   trips: number;                // 운행횟수 (회)
-  // TBD(현승 확인 → 태동 결정): 운행 1회가 왕복인지 한 방향인지. 계산 1·2단계 거리 기준
+  // trips는 해당 방향의 구간 통과 횟수다.
   // 구간 운행시간 (초). API 단위 미확인(현승 확인) → 전처리에서 초로 변환
   runTimeSec: number | null;
 
@@ -122,27 +123,29 @@ export type ElasticityBand = {
 };
 
 export type Assumptions = {
-  shiftRatio: Assumption<number[]>;               // [0.33, 0.5]
-  headwayElasticity: Assumption<ElasticityBand[]>;
-  elasticityMethod: Assumption<"approx" | "midpoint">; // TBD(태동)
+  shiftRatio: Assumption<number[]> & { slider: { min: number; max: number; default: number } };               // [0.33, 0.5]
+  headwayElasticity: Assumption<ElasticityBand[]> & { slider: { min: number; max: number } };
+  elasticityMethod: Assumption<"approx" | "midpoint">; // 1차 구현은 중간점 방식
   carOccupancy: Assumption<number>;               // 인/대
   carTripM: Assumption<number>;                   // 대체되는 승용차 주행거리 (m)
   carSpeedKmh: Assumption<Record<"amPeak" | "offPeak" | "pmPeak", number>>;
   carSpeedHours: Assumption<Record<"amPeak" | "offPeak" | "pmPeak", number[]>>; // TBD(태동)
   busEmissionFactor: Assumption<EmissionFactor>;
   carEmissionFactor: Assumption<EmissionFactor>;
+  newHeadwayMin: Assumption<{ floorMin: number }>;
 };
 
 // TBD(태동): 국가 배출계수 원 계수표 확인 후 식의 형태 확정
 // 예: 속도 구간별 g/km 표, 또는 a·V^b 같은 식
 export type EmissionFactor = {
-  form: "table" | "formula" | null;
+  form: "constant" | "table" | "formula" | null;
+  gPerKm?: number;  // 검증된 정속 독립 계수가 있는 경우
+  fuel?: NonNullable<RouteData["vehicleFuel"]>;  // 버스 계수는 노선 연료와 일치해야 한다
   table?: { minKmh: number; maxKmh: number; gPerKm: number }[];
-  formula?: { expression: string; coefficients: Record<string, number> };
+  formula?: { expression: "a*V^b"; coefficients: { a: number; b: number }; minKmh: number; maxKmh: number };
 };
 
 /* ─────────────────────── simulate() 입출력 ───────────────────── */
-// TBD(태동): 계산식 확정 후 최종 확정. simulate.ts 작성자는 팀 결정 필요
 
 export type Scenario = {
   dayType: DayType;
@@ -155,28 +158,36 @@ export type Scenario = {
     elasticity?: number;
     carTripM?: number;
   };
+  // 같은 방향의 연속 구간. 지정하면 해당 편만 영업하고 반대편은 공차로 복귀한다.
+  stopRange?: { fromSeq: number; toSeq: number };
 };
 
+// #7이 합쳐지기 전 노선 파일에는 양 끝 회차 자료가 없다.
+export type SimulationRoute = Omit<RouteData, "turnarounds"> & {
+  turnarounds?: {
+    upStopSeq: number;
+    downStopSeq: number;
+    upToDownM: number;
+    downToUpM: number;
+    upToDownSpeedKmh?: number;
+    downToUpSpeedKmh?: number;
+  }[];
+};
+
+// 선택 요일의 1일 기준. 필요한 관측값이나 가정이 누락된 결과는 null이다.
 export type Result = {
-  // 단계별 중간값 (화면의 수식 설명·검증용)
-  addedTrips: number;           // 1. 추가 운행횟수 (회/일)
-  addedBusKm: number;           // 2. 추가 주행거리 (km/일)
-  addedBusKg: number;           // 3. 늘어난 버스 탄소 (kgCO2/일)
-  ridershipChangeRate: number;  // 4. 승객 증가율 (비율, 0.153 = 15.3%)
-  addedRiders: number;          // 5. 늘어난 승객 (통행/일)
-                                //    TBD(태동): "현재 승차" 범위 = 적용 구간 정류장·적용 시간대 승차만 셀지
-  carTripsAvoided: number;      // 6. 줄어든 차 운행 (회/일)
-  avoidedCarKg: number;         // 7. 줄어든 차 탄소 (kgCO2/일)
-  netKg: number;                // 8. 순변화 = 3 − 7 (음수면 감소)
-
-  // 기능명세서 "보여줄 것"
-  // TBD(태동): 범위 = "적용 범위 버스 운행 + 버스로 옮겨올 승용차 이동" (제안, 미확정)
-  currentBusKg: number;         // 적용 범위 현재 버스 탄소
-  baselineKg: number;           // 원래 = currentBusKg + avoidedCarKg
-  afterKg: number;              // 변경 후 = currentBusKg + addedBusKg
-  reducedKg: number;            // 줄어든 양 = baselineKg − afterKg (음수 가능)
-
-  // 손익분기 = addedBusKg ÷ (전환 비율 100%일 때 avoidedCarKg)
-  breakEvenRatio: number | null; // 차 탄소가 0이면 null
-  breakEvenOver100: boolean;     // true면 "전부 차에서 와도 탄소 증가"
+  addedTrips: number | null;          // 추가 영업 편도 횟수
+  addedBusKm: number | null;          // 공차와 회차 포함
+  addedBusKg: number | null;
+  ridershipChangeRate: number | null;
+  addedRiders: number | null;
+  carTripsAvoided: number | null;
+  avoidedCarKg: number | null;
+  netKg: number | null;               // 추가 버스 − 회피 승용차
+  currentBusKg: number | null;
+  baselineKg: number | null;
+  afterKg: number | null;
+  reducedKg: number | null;           // 회피 승용차 − 추가 버스
+  breakEvenRatio: number | null;
+  breakEvenOver100: boolean | null;
 };
