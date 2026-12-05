@@ -131,7 +131,6 @@ export type Assumptions = {
   carSpeedHours: Assumption<Record<"amPeak" | "offPeak" | "pmPeak", number[]>>; // TBD(태동)
   busEmissionFactor: Assumption<EmissionFactor>;
   carEmissionFactor: Assumption<EmissionFactor>;
-  weatherEffect: Assumption<unknown>;             // TBD(태동): 계산 방법 미정
 };
 
 // TBD(태동): 국가 배출계수 원 계수표 확인 후 식의 형태 확정
@@ -156,7 +155,6 @@ export type Scenario = {
     elasticity?: number;
     carTripM?: number;
   };
-  weather?: "normal" | "hot";   // TBD(태동)
 };
 
 export type Result = {
