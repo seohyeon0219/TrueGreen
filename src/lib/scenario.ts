@@ -88,6 +88,22 @@ export function stopSiblings(route: StopRoute, seq: number): number[] {
 }
 
 /**
+ * 짝 정류장(stopSiblings)을 한 장소로 묶은 목록. 순번이 가장 앞인 정류장이 대표다.
+ * 드롭다운에서 상행·하행을 따로 고르지 않고 장소만 고르게 할 때 쓴다.
+ */
+export function stopPlaces(route: StopRoute): { seq: number; name: string; members: number[] }[] {
+  const seen = new Set<number>();
+  const places: { seq: number; name: string; members: number[] }[] = [];
+  for (const stop of [...route.stops].sort((a, b) => a.seq - b.seq)) {
+    if (seen.has(stop.seq)) continue;
+    const members = stopSiblings(route, stop.seq);
+    members.forEach((m) => seen.add(m));
+    places.push({ seq: stop.seq, name: stop.name, members });
+  }
+  return places;
+}
+
+/**
  * 지도에서 정류장을 눌렀을 때 다음 선택 상태.
  * - 시작만 고른 상태에서 누른 정류장이 시작과 같은 방향 뒤쪽이면 끝이 된다.
  *   상행·하행 점이 겹쳐 있으므로, 시작과 누른 정류장 모두 짝까지 넣어 이어지는 조합을 찾는다.

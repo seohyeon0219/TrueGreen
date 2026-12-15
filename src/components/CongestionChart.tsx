@@ -52,12 +52,9 @@ export default function CongestionChart({
   pickedDir,
 }: Props) {
   const def = METRICS[metric];
-  const [dir, setDir] = useState<Dir>(pickedDir ?? 'up');
-
-  // 시작~끝을 고르면 그 방향으로 차트를 돌린다
-  useEffect(() => {
-    if (pickedDir) setDir(pickedDir);
-  }, [pickedDir]);
+  const [chosenDir, setDir] = useState<Dir>('up');
+  // 시작~끝을 고르면 그 방향을 바로 따라간다. 범위가 없을 때만 버튼으로 고른 방향
+  const dir = pickedDir ?? chosenDir;
 
   const rows = useMemo(
     () => hourlyGrid(route, dayType, dir, metric),
