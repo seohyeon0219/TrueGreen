@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip } from 'react-leaflet';
 import type { LatLngBoundsExpression } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -115,28 +115,35 @@ export default function MapView({
             const inScope = !activeSegments || activeSegments.has(segment.idx);
             const weight = level === null ? 4 : LEVEL_WEIGHTS[level];
             return (
-              <Polyline
-                key={segment.idx}
-                positions={line}
-                pathOptions={{
-                  color,
-                  weight: isSelected ? weight + 4 : weight,
-                  opacity: inScope ? 1 : 0.3,
-                  lineCap: 'round',
-                  dashArray: level === null ? '2 8' : undefined,
-                }}
-                eventHandlers={{ click: () => setSelectedIdx(segment.idx) }}
-              >
-                <Tooltip sticky>
-                  <strong>
-                    {from.name} → {to.name}
-                  </strong>
-                  <br />
-                  {segment.dir ? `${DIR_LABEL[segment.dir]} · ` : ''}
-                  {def.label} {formatNumber(value)}
-                  {value === null ? '' : ` ${def.unit}`}
-                </Tooltip>
-              </Polyline>
+              <Fragment key={segment.idx}>
+                <Polyline
+                  positions={line}
+                  interactive={false}
+                  pathOptions={{
+                    color,
+                    weight: isSelected ? weight + 4 : weight,
+                    opacity: inScope ? 1 : 0.3,
+                    lineCap: 'round',
+                    dashArray: level === null ? '2 8' : undefined,
+                  }}
+                />
+                {/* 보이는 선은 4~8px로 얇아서 누르기 어렵다. 투명한 굵은 선을 겹쳐 누르는 범위를 넓힌다 */}
+                <Polyline
+                  positions={line}
+                  pathOptions={{ color: '#000', weight: 16, opacity: 0, lineCap: 'round' }}
+                  eventHandlers={{ click: () => setSelectedIdx(segment.idx) }}
+                >
+                  <Tooltip sticky>
+                    <strong>
+                      {from.name} → {to.name}
+                    </strong>
+                    <br />
+                    {segment.dir ? `${DIR_LABEL[segment.dir]} · ` : ''}
+                    {def.label} {formatNumber(value)}
+                    {value === null ? '' : ` ${def.unit}`}
+                  </Tooltip>
+                </Polyline>
+              </Fragment>
             );
           })}
 
