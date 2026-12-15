@@ -65,6 +65,10 @@ export default function MapView({
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
 
   const def = METRICS[metric];
+  const lineWeight = (value: number | null) => {
+    const level = levelOf(value, def.thresholds);
+    return level === null ? 4 : LEVEL_WEIGHTS[level];
+  };
   const geometries = useMemo(() => segmentGeometries(route, ROAD_SHAPE), [route]);
   const hours = useMemo(() => hoursFor(route, dayType), [route, dayType]);
   const rows = useMemo(() => rowsAt(route, dayType, hour), [route, dayType, hour]);
@@ -112,19 +116,32 @@ export default function MapView({
         >
           <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} className="base-tiles" />
 
-          {/* 고른 구간: 혼잡도 색 선 아래에 초록 테두리를 깐다.
-              나중에 추가돼도 선 위로 올라오지 않게 기본 선 층(400)보다 낮은 층에 둔다 */}
+          {/* 강조 테두리는 혼잡도 선 아래 층(400보다 낮은 390)에 깐다. 나중에 추가돼도 선을 덮지 않는다.
+              테두리는 각 선과 같은 경로·같은 평행 이동을 쓰고, 선 굵기보다 조금만 굵게 그린다. */}
           <Pane name="range-highlight" style={{ zIndex: 390 }}>
             {geometries
-              .filter(({ segment }) => highlightSegments?.has(segment.idx))
-              .map(({ segment, line }) => (
-                <Polyline
-                  key={`hl-${segment.idx}`}
-                  positions={line}
-                  interactive={false}
-                  pathOptions={{ color: SELECT_COLOR, weight: 14, opacity: 0.85, lineCap: 'round' }}
-                />
-              ))}
+              .filter(
+                ({ segment }) => highlightSegments?.has(segment.idx) || segment.idx === selectedIdx,
+              )
+              .map(({ segment, line }) => {
+                const isSelected = segment.idx === selectedIdx;
+                const base = lineWeight(rows.get(segment.idx)?.[metric] ?? null);
+                return (
+                  <Polyline
+                    key={`hl-${segment.idx}-${isSelected}`}
+                    positions={line}
+                    interactive={false}
+                    pathOptions={{
+                      // 누른 구간은 흰 테두리로 옆 선과 떼어 놓고, 고른 범위는 초록 테두리
+                      color: isSelected ? '#ffffff' : SELECT_COLOR,
+                      weight: base + (isSelected ? 6 : 5),
+                      opacity: 1,
+                      lineCap: 'round',
+                      lineJoin: 'round',
+                    }}
+                  />
+                );
+              })}
           </Pane>
 
           {geometries.map(({ segment, from, to, line }) => {
@@ -143,9 +160,10 @@ export default function MapView({
                   pathOptions={{
                     // 누른 구간은 초록으로 바꿔 혼잡도 파란색과 구분한다
                     color: isSelected ? SELECT_COLOR : color,
-                    weight: isSelected ? weight + 4 : weight,
+                    weight: isSelected ? weight + 1 : weight,
                     opacity: isSelected || inScope ? 1 : 0.3,
                     lineCap: 'round',
+                    lineJoin: 'round',
                     dashArray: level === null && !isSelected ? '2 8' : undefined,
                   }}
                 />
@@ -187,7 +205,18 @@ export default function MapView({
                   fillColor: end ? SELECT_COLOR : '#ffffff',
                   fillOpacity: 1,
                 }}
-                eventHandlers={onStopClick ? { click: () => onStopClick(s.seq) } : undefined}
+                eventHandlers={
+                  onStopClick
+                    ? {
+                        // 정류장을 누르면 구간 상세를 닫는다. 열려 있던 구간의 초록 강조가
+                        // 남아 있으면 고른 정류장과 따로 떨어진 선이 강조된 것처럼 보인다.
+                        click: () => {
+                          setSelectedIdx(null);
+                          onStopClick(s.seq);
+                        },
+                      }
+                    : undefined
+                }
               >
                 <Tooltip
                   key={end ?? 'none'}
