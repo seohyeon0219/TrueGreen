@@ -106,7 +106,9 @@ export default function App() {
           route={ROUTE}
           dayType={input.dayType}
           hour={input.hour}
-          onHourChange={(hour) => setInput((prev) => ({ ...prev, hour }))}
+          onHourChange={(hour) =>
+            setInput((prev) => updateInput(ROUTE, ASSUMPTIONS, prev, { hour }))
+          }
           activeSegments={activeSegments}
           highlightSegments={picked ? activeSegments : undefined}
           selectedStops={input.stopRange}
