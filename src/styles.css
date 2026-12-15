@@ -776,3 +776,14 @@ button {
 .stop-range .field-hint {
   margin-top: 0;
 }
+
+/* 지도의 시작·끝 정류장 이름표. 고른 구간 선과 같은 진한 남색(LEVEL_COLORS 마지막 단계) */
+.leaflet-tooltip.stop-label {
+  border: 1.5px solid #0e3d7e;
+  color: #0e3d7e;
+  font-weight: 600;
+}
+
+.leaflet-tooltip-top.stop-label::before {
+  border-top-color: #0e3d7e;
+}

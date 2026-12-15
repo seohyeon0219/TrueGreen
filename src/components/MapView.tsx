@@ -32,8 +32,9 @@ const TILE_ATTRIBUTION =
   import.meta.env.VITE_TILE_ATTRIBUTION ||
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
-// TrueGreen 강조색 (styles.css --green과 같은 값). 시작·끝 정류장 점에 쓴다.
-const SELECT_COLOR = '#1d6b47';
+// 시작·끝 정류장 점과 이름표 색. 고른 구간의 파란 혼잡도 선과 어울리게 가장 진한 단계 색을 쓴다.
+// styles.css .stop-label과 같은 값
+const SELECT_COLOR = LEVEL_COLORS[LEVEL_COLORS.length - 1];
 // 구간을 고르면 나머지 노선은 이 색으로 흐리게 깔아 고른 구간의 혼잡도 색이 도드라지게 한다
 const MUTED_COLOR = '#7d8782';
 // 고른 구간·누른 구간은 혼잡도 굵기보다 이만큼 굵게, 흰 테두리는 그보다 이만큼 더 굵게
@@ -226,9 +227,10 @@ export default function MapView({
                       radius={end ? 7 : 4}
                       interactive={false}
                       pathOptions={{
-                        color: '#24302b',
-                        weight: end ? 2.5 : 1.5,
-                        fillColor: end ? SELECT_COLOR : '#ffffff',
+                        // 시작·끝은 흰 채움에 진한 남색 굵은 테두리로, 일반 정류장 점보다 크게
+                        color: end ? SELECT_COLOR : '#24302b',
+                        weight: end ? 3.5 : 1.5,
+                        fillColor: '#ffffff',
                         fillOpacity: 1,
                       }}
                     />
@@ -256,6 +258,7 @@ export default function MapView({
                       direction="top"
                       offset={[0, -8]}
                       permanent={end !== null}
+                      className={end ? 'stop-label' : undefined}
                     >
                       {end ? `${end}: ` : ''}
                       {s.name}
