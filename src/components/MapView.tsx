@@ -1,4 +1,4 @@
-import { Fragment, useMemo } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import {
   CircleMarker,
   MapContainer,
@@ -8,7 +8,7 @@ import {
   Tooltip,
   useMapEvents,
 } from 'react-leaflet';
-import type { LatLngBoundsExpression } from 'leaflet';
+import type { LatLngBoundsExpression, LeafletMouseEvent, Map as LeafletMap } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { DayType, RouteData } from '../lib/types';
 import routeShape from '../data/route-shape.json';
@@ -47,6 +47,8 @@ const SELECT_COLOR = LEVEL_COLORS[LEVEL_COLORS.length - 1];
 const MUTED_COLOR = '#7d8782';
 // 고른 구간·누른 구간은 혼잡도 굵기보다 이만큼 굵게, 흰 테두리는 그보다 이만큼 더 굵게
 const PICK_EXTRA = 2;
+// 정류장 점에서 이 거리(px) 안을 누르면 선이 아니라 정류장을 누른 것으로 본다
+const STOP_SNAP_PX = 20;
 const CASING_EXTRA = 5;
 
 const DAY_LABEL: Record<DayType, string> = { weekday: '평일', holiday: '휴일' };
@@ -108,6 +110,25 @@ export default function MapView({
   }, [route]);
 
   const selected = geometries.find((g) => g.segment.idx === selectedIdx) ?? null;
+  const [map, setMap] = useState<LeafletMap | null>(null);
+
+  // 선을 눌렀는데 정류장 점 바로 옆이면 정류장을 누른 것으로 본다. 점이 작아서 조금만 빗나가도
+  // 선의 넓은 누르는 범위가 먼저 잡혀, 같은 동작에 어떤 때는 상세 카드가 뜨고 어떤 때는 안 떴다.
+  const onLineClick = (e: LeafletMouseEvent, idx: number) => {
+    if (map && onStopClick) {
+      let nearest: { seq: number; d: number } | null = null;
+      for (const s of route.stops) {
+        const d = map.latLngToContainerPoint([s.lat, s.lng]).distanceTo(e.containerPoint);
+        if (d <= STOP_SNAP_PX && (!nearest || d < nearest.d)) nearest = { seq: s.seq, d };
+      }
+      if (nearest) {
+        setSelectedIdx(null);
+        onStopClick(nearest.seq);
+        return;
+      }
+    }
+    setSelectedIdx(idx);
+  };
 
   // 시작·끝으로 고른 정류장과 같은 자리의 반대 방향 정류장. 상·하행 점이 바로 옆에 붙어 있어
   // 그대로 그리면 초록 원 옆에 흰 점이 하나 더 보여 선이 흰 점에서 시작하는 것처럼 보인다.
@@ -145,6 +166,7 @@ export default function MapView({
 
       <div className="map-frame">
         <MapContainer
+          ref={setMap}
           bounds={bounds}
           boundsOptions={{ padding: [24, 24] }}
           scrollWheelZoom
@@ -216,7 +238,7 @@ export default function MapView({
                 <Polyline
                   positions={line}
                   pathOptions={{ color: '#000', weight: 16, opacity: 0, lineCap: 'round' }}
-                  eventHandlers={{ click: () => setSelectedIdx(segment.idx) }}
+                  eventHandlers={{ click: (e) => onLineClick(e, segment.idx) }}
                 >
                   <Tooltip sticky>
                     <strong>
@@ -281,6 +303,8 @@ export default function MapView({
                       direction="top"
                       offset={[0, -8]}
                       permanent={end !== null}
+                      // 이름표를 눌러도 아래 지도(빈 곳 → 선택 초기화)나 선(→ 상세)으로 클릭이 새지 않게 한다
+                      interactive={end !== null}
                       className={end ? 'stop-label' : undefined}
                     >
                       {end ? `${end}: ` : ''}
@@ -533,7 +557,7 @@ function BlankClick({ onClick }: { onClick: () => void }) {
   useMapEvents({
     click: (e) => {
       const target = e.originalEvent.target as Element | null;
-      if (target?.closest('.leaflet-interactive')) return;
+      if (target?.closest('.leaflet-interactive, .leaflet-tooltip')) return;
       onClick();
     },
   });
