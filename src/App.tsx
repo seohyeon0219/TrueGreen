@@ -22,10 +22,14 @@ export default function App() {
   return (
     <div className="app">
       <header className="app-header">
-        <h1>
-          TrueGreen <span>· {route.meta.routeNo}번 배차 시뮬레이터</span>
-        </h1>
-        <p>배차를 늘리면 탄소가 얼마나 줄어들까?</p>
+        <div className="route-plate" aria-hidden>
+          {route.meta.routeNo}
+        </div>
+        <div className="app-heading">
+          <h1>{route.meta.routeNo}번 배차 시뮬레이터</h1>
+          <p>배차를 늘리면 탄소가 얼마나 줄어들까?</p>
+        </div>
+        <span className="app-brand">TrueGreen</span>
       </header>
 
       {/* 왼쪽: 시나리오 메뉴 (지오지브라의 대수 창처럼 변수를 고르고 조정) */}

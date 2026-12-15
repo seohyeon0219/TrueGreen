@@ -152,7 +152,7 @@ export default function MapView({ route, defaultDayType = 'weekday', defaultHour
               key={s.seq}
               center={[s.lat, s.lng]}
               radius={4}
-              pathOptions={{ color: '#191919', weight: 1.5, fillColor: '#ffffff', fillOpacity: 1 }}
+              pathOptions={{ color: '#24302b', weight: 1.5, fillColor: '#ffffff', fillOpacity: 1 }}
             >
               <Tooltip direction="top" offset={[0, -4]}>
                 {s.name}
@@ -184,7 +184,7 @@ export default function MapView({ route, defaultDayType = 'weekday', defaultHour
 
       <details className="map-table">
         <summary>
-          표로 보기 · {DAY_LABEL[dayType]} {formatHour(hour)}
+          {DAY_LABEL[dayType]} {formatHour(hour)} 구간별 수치 표로 보기
         </summary>
         <table>
           <thead>
@@ -284,7 +284,8 @@ function SegmentDetail({
       <header>
         <div>
           <span className="detail-dir">
-            {segment.dir ? DIR_LABEL[segment.dir] : ''} · 구간 {segment.idx + 1}
+            {segment.dir ? `${DIR_LABEL[segment.dir]} ` : ''}
+            {segment.idx + 1}번째 구간
           </span>
           <h3>
             {from.name} → {to.name}

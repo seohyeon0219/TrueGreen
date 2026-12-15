@@ -1,19 +1,25 @@
 :root {
+  /* 색: 차가운 회녹색 바탕 위에 짙은 초록 하나만 강조색으로 쓴다 */
+  --page: #eef1ef;
   --surface: #ffffff;
-  --page: #f4f5f3;
-  --line: #e2e4e0;
-  --text: #191919;
-  --text-2: #666666;
-  --accent: #1f7a4d;
-  --accent-soft: #e6f2eb;
-  --focus: #257de0;
-  --sidebar-w: 280px;
-  --results-w: 360px;
+  --line: #d3d9d5;
+  --line-strong: #9aa59f;
+  --ink: #24302b;
+  --ink-2: #5b6862;
+  --green: #1d6b47;
+  --green-tint: #e3eee8;
+  --focus: #1d6b47;
+  --sidebar-w: 272px;
+  --results-w: 352px;
   font-family:
-    'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
-  color: var(--text);
+    'Pretendard Variable', 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic',
+    system-ui, sans-serif;
+  font-size: 15px;
+  color: var(--ink);
   background: var(--page);
-  line-height: 1.5;
+  line-height: 1.55;
+  word-break: keep-all;
+  -webkit-font-smoothing: antialiased;
 }
 
 * {
@@ -45,37 +51,58 @@ button {
   height: 100vh;
 }
 
+/* 머리글: 버스 앞면 번호판처럼 노선 번호를 가장 크게 둔다 */
 .app-header {
   grid-area: header;
   display: flex;
-  align-items: baseline;
-  gap: 16px;
+  align-items: center;
+  gap: 14px;
   padding: 10px 20px;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
 
-.app-header h1 {
+.route-plate {
+  flex: none;
+  min-width: 64px;
+  padding: 2px 10px;
+  border-radius: 4px;
+  background: var(--green);
+  color: #fff;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-heading h1 {
   margin: 0;
   font-size: 18px;
-  color: var(--accent);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
 }
 
-.app-header h1 span {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.app-header p {
+.app-heading p {
   margin: 0;
-  color: var(--text-2);
+  color: var(--ink-2);
   font-size: 14px;
+}
+
+.app-brand {
+  margin-left: auto;
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .app-sidebar,
 .app-results {
   overflow-y: auto;
-  padding: 16px;
+  padding: 18px 20px;
   background: var(--surface);
 }
 
@@ -89,25 +116,57 @@ button {
   border-left: 1px solid var(--line);
 }
 
+/* 카드 상자 대신 구분선으로 단락을 나눈다 */
 .app-results > section,
 .app-sidebar > section {
-  margin-bottom: 16px;
-  padding: 12px;
-  border: 1px dashed var(--line);
-  border-radius: 8px;
+  padding: 14px 0 18px;
+  border-top: 1px solid var(--line);
 }
 
 .app-results h2:not(.panel-title) {
   margin: 0 0 4px;
-  font-size: 15px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.app-results p {
+  margin: 0 0 12px;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+/* 결과 수치: 이름은 작게, 값은 크게 오른쪽 정렬 */
+.app-results dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  margin: 0;
+}
+
+.app-results dt,
+.app-results dd {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+.app-results dt {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.app-results dd {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .panel-title {
-  margin: 0 0 12px;
+  margin: 0 0 10px;
   font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--text-2);
+  color: var(--ink-2);
 }
 
 .app-main {
@@ -116,8 +175,16 @@ button {
   flex-direction: column;
   min-height: 0;
   overflow-y: auto;
-  padding: 12px;
-  gap: 12px;
+  padding: 16px;
+  gap: 16px;
+}
+
+.app-main > section:not(.map-view) {
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--ink-2);
 }
 
 @media (max-width: 1100px) {
@@ -140,6 +207,26 @@ button {
   }
 }
 
+@media (max-width: 560px) {
+  .app-header {
+    padding: 10px 14px;
+    gap: 10px;
+  }
+
+  .route-plate {
+    min-width: 54px;
+    font-size: 22px;
+  }
+
+  .app-brand {
+    display: none;
+  }
+
+  .app-main {
+    padding: 10px;
+  }
+}
+
 /* ─────────────── 혼잡도 지도 ─────────────── */
 
 .map-view {
@@ -149,7 +236,7 @@ button {
   min-height: 520px;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 4px;
   overflow: hidden;
 }
 
@@ -164,8 +251,8 @@ button {
 
 .segmented {
   display: inline-flex;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
   overflow: hidden;
 }
 
@@ -173,19 +260,23 @@ button {
   padding: 5px 12px;
   border: 0;
   background: var(--surface);
-  color: var(--text-2);
+  color: var(--ink);
   font-size: 13px;
   cursor: pointer;
 }
 
+.segmented button:hover {
+  background: var(--page);
+}
+
 .segmented button + button {
-  border-left: 1px solid var(--line);
+  border-left: 1px solid var(--line-strong);
 }
 
 .segmented button[aria-pressed='true'] {
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 700;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 600;
 }
 
 .hour-picker {
@@ -195,17 +286,17 @@ button {
   flex: 1;
   min-width: 260px;
   font-size: 13px;
-  color: var(--text-2);
+  color: var(--ink-2);
 }
 
 .hour-picker strong {
-  color: var(--text);
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
 .hour-picker input {
   flex: 1;
-  accent-color: var(--accent);
+  accent-color: var(--green);
 }
 
 .map-frame {
@@ -217,12 +308,12 @@ button {
 .leaflet-map {
   position: absolute;
   inset: 0;
-  background: #eef0ec;
+  background: #e9ece9;
 }
 
 /* 배경 지도를 흐리게 해서 노선 색이 먼저 보이게 한다 */
 .base-tiles {
-  filter: grayscale(0.85) contrast(0.9) brightness(1.05);
+  filter: grayscale(1) contrast(0.85) brightness(1.06);
 }
 
 .leaflet-interactive {
@@ -234,10 +325,9 @@ button {
 .map-notice {
   position: absolute;
   z-index: 1000;
-  background: rgba(255, 255, 255, 0.96);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
 }
 
 .map-legend {
@@ -254,7 +344,7 @@ button {
 
 .legend-title span {
   font-weight: 400;
-  color: var(--text-2);
+  color: var(--ink-2);
 }
 
 .map-legend ul {
@@ -273,12 +363,12 @@ button {
 .legend-swatch {
   display: inline-block;
   width: 24px;
-  border-radius: 4px;
+  border-radius: 1px;
 }
 
 .legend-swatch-nodata {
   height: 0 !important;
-  border-top: 3px dotted #9c9c9c;
+  border-top: 3px dotted #8f9792;
   border-radius: 0;
 }
 
@@ -314,7 +404,7 @@ button {
 
 .detail-dir {
   font-size: 12px;
-  color: var(--text-2);
+  color: var(--ink-2);
 }
 
 .segment-detail .close {
@@ -323,7 +413,7 @@ button {
   background: none;
   font-size: 20px;
   line-height: 1;
-  color: var(--text-2);
+  color: var(--ink-2);
   cursor: pointer;
 }
 
@@ -331,7 +421,7 @@ button {
   margin: 8px 0;
   font-size: 13px;
   font-weight: 600;
-  color: var(--accent);
+  color: var(--green);
 }
 
 .segment-detail dl {
@@ -343,7 +433,7 @@ button {
 }
 
 .segment-detail dt {
-  color: var(--text-2);
+  color: var(--ink-2);
 }
 
 .segment-detail dd {
@@ -355,7 +445,7 @@ button {
 
 .segment-detail dd small {
   font-weight: 400;
-  color: var(--text-2);
+  color: var(--ink-2);
 }
 
 .hour-bars {
@@ -364,7 +454,7 @@ button {
 
 .hour-bars figcaption {
   font-size: 12px;
-  color: var(--text-2);
+  color: var(--ink-2);
   margin-bottom: 4px;
 }
 
@@ -374,16 +464,16 @@ button {
 }
 
 .hour-bars .baseline {
-  stroke: #c8cbc5;
+  stroke: var(--line-strong);
   stroke-width: 1;
 }
 
 .hour-bars .bar {
-  fill: #9dc8f7;
+  fill: #c9d0cc;
 }
 
 .hour-bars .bar.current {
-  fill: #1b64be;
+  fill: var(--ink);
 }
 
 .hour-bars .hour-bar {
@@ -391,12 +481,12 @@ button {
 }
 
 .hour-bars .hour-bar:hover .bar {
-  fill: #519ced;
+  fill: var(--ink-2);
 }
 
 .hour-bars .tick {
   font-size: 9px;
-  fill: var(--text-2);
+  fill: var(--ink-2);
 }
 
 .map-table {
@@ -407,7 +497,7 @@ button {
 .map-table summary {
   padding: 8px 12px;
   cursor: pointer;
-  color: var(--text-2);
+  color: var(--ink-2);
 }
 
 .map-table table {
@@ -431,14 +521,24 @@ button {
   cursor: pointer;
 }
 
-.map-table tbody tr:hover,
+.map-table thead th {
+  color: var(--ink-2);
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.map-table tbody tr:hover {
+  background: var(--page);
+}
+
 .map-table tbody tr[aria-selected='true'] {
-  background: var(--accent-soft);
+  background: var(--green-tint);
+  box-shadow: inset 3px 0 0 var(--green);
 }
 
 .map-source {
   margin: 0;
   padding: 6px 12px 10px;
   font-size: 11px;
-  color: var(--text-2);
+  color: var(--ink-2);
 }
