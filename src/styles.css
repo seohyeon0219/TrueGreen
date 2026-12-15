@@ -403,6 +403,15 @@ button {
   color: var(--ink-2);
 }
 
+/* 가장 붐비는 구간: 값 아래 줄에 구간 이름 */
+.segment-detail dd.detail-max span {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-2);
+  word-break: keep-all;
+}
+
 .hour-bars {
   margin: 0;
 }
@@ -761,7 +770,6 @@ button {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  cursor: pointer;
 }
 
 .stop-select select:hover:not(:disabled) {
@@ -903,15 +911,6 @@ button {
   text-align: left;
   white-space: nowrap;
   text-overflow: ellipsis;
-  cursor: pointer;
-}
-
-.heatmap-label:hover {
-  text-decoration: underline;
-}
-
-.heatmap-label.is-selected {
-  font-weight: 700;
 }
 
 .heatmap-label.is-muted {
@@ -941,11 +940,6 @@ button {
   border-radius: 3px;
   margin: -3px;
   z-index: 2;
-}
-
-.heatmap-frame-row {
-  border-color: #0e3d7e;
-  margin: -3px -3px -3px -6px;
 }
 
 .heatmap-tip {

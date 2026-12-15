@@ -61,8 +61,12 @@ export default function App() {
   }, [input]);
 
   const scope = ROUTE.scopes.find((s) => s.id === input.scopeId);
+  // 적용 구간. 직접 고르기에서 끝을 아직 안 골랐으면 흐리게 할 기준이 없으니 비워 둔다
   const activeSegments = useMemo(
-    () => new Set(selectedSegments(ROUTE, input.scopeId, input.stopRange).map((s) => s.idx)),
+    () =>
+      input.stopRange && !completeRange(input.stopRange)
+        ? undefined
+        : new Set(selectedSegments(ROUTE, input.scopeId, input.stopRange).map((s) => s.idx)),
     [input.scopeId, input.stopRange],
   );
   const stopName = (seq: number) => ROUTE.stops.find((s) => s.seq === seq)?.name ?? '';
@@ -73,14 +77,21 @@ export default function App() {
       ? '직접 고른 구간'
       : (scope?.label ?? '');
 
-  // 지도 색으로 쓸 값과 상세를 연 구간. 지도와 아래 혼잡도 차트가 함께 쓴다
+  // 지도 색으로 쓸 값. 지도와 아래 혼잡도 차트가 함께 쓴다
   const [metric, setMetric] = useState<CongestionMetric>('onboard');
-  const [selectedSegment, setSelectedSegment] = useState<number | null>(null);
   const setHour = (hour: number) =>
     setInput((prev) => updateInput(ROUTE, ASSUMPTIONS, prev, { hour }));
-  const pickedDir = picked
-    ? (ROUTE.segments.find((s) => s.idx === [...activeSegments][0])?.dir ?? null)
-    : null;
+  const pickedDir =
+    picked && activeSegments
+      ? (ROUTE.segments.find((s) => s.idx === [...activeSegments][0])?.dir ?? null)
+      : null;
+  const clearStops = () => {
+    if (!input.stopRange || (input.stopRange.fromSeq === null && input.stopRange.toSeq === null))
+      return;
+    setInput((prev) =>
+      updateInput(ROUTE, ASSUMPTIONS, prev, { stopRange: { fromSeq: null, toSeq: null } }),
+    );
+  };
 
   // 지도에서 정류장을 누르면 '직접 고르기'로 바뀌고 시작·끝을 차례로 정한다
   const onStopClick = (seq: number) => {
@@ -122,18 +133,7 @@ export default function App() {
           onStopClick={onStopClick}
           metric={metric}
           onMetricChange={setMetric}
-          selectedSegment={selectedSegment}
-          onSelectSegment={setSelectedSegment}
-          onBlankClick={() => {
-            if (
-              !input.stopRange ||
-              (input.stopRange.fromSeq === null && input.stopRange.toSeq === null)
-            )
-              return;
-            setInput((prev) =>
-              updateInput(ROUTE, ASSUMPTIONS, prev, { stopRange: { fromSeq: null, toSeq: null } }),
-            );
-          }}
+          onClearStops={clearStops}
         />
         <CongestionChart
           route={ROUTE}
@@ -141,8 +141,6 @@ export default function App() {
           hour={input.hour}
           onHourChange={setHour}
           metric={metric}
-          selectedSegment={selectedSegment}
-          onSelectSegment={setSelectedSegment}
           highlightSegments={picked ? activeSegments : undefined}
           pickedDir={pickedDir}
         />

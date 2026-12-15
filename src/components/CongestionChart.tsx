@@ -23,9 +23,6 @@ type Props = {
   hour: number;
   onHourChange: (hour: number) => void;
   metric: CongestionMetric;
-  // 지도에서 상세를 연 구간. 차트 칸을 누르면 그 구간을 연다
-  selectedSegment: number | null;
-  onSelectSegment: (idx: number) => void;
   // 시나리오에서 고른 시작~끝 구간과 그 방향. 있으면 나머지 줄은 흐리게 그린다
   highlightSegments?: ReadonlySet<number>;
   pickedDir?: Dir | null;
@@ -44,22 +41,16 @@ export default function CongestionChart({
   hour,
   onHourChange,
   metric,
-  selectedSegment,
-  onSelectSegment,
   highlightSegments,
   pickedDir,
 }: Props) {
   const def = METRICS[metric];
-  const selectedDir = route.segments.find((s) => s.idx === selectedSegment)?.dir ?? null;
   const [dir, setDir] = useState<Dir>(pickedDir ?? 'up');
 
-  // 시작~끝을 고르거나 지도에서 구간을 누르면 그 방향으로 차트를 돌린다
+  // 시작~끝을 고르면 그 방향으로 차트를 돌린다
   useEffect(() => {
     if (pickedDir) setDir(pickedDir);
   }, [pickedDir]);
-  useEffect(() => {
-    if (selectedDir && (!pickedDir || pickedDir === selectedDir)) setDir(selectedDir);
-  }, [selectedDir, selectedSegment, pickedDir]);
 
   const rows = useMemo(
     () => hourlyGrid(route, dayType, dir, metric),
@@ -69,7 +60,6 @@ export default function CongestionChart({
   const hoverRow = hover ? rows.find((r) => r.segment.idx === hover.idx) : undefined;
 
   const columns = `minmax(140px, 220px) repeat(24, minmax(14px, 1fr))`;
-  const selectedRow = rows.findIndex((r) => r.segment.idx === selectedSegment);
 
   // 빈 칸이 왜 비었는지 차트 아래에 적는다. 운행이 아예 없는 시간과, 운행은 있지만 값이 없는 구간
   const idleHours = Array.from({ length: 24 }, (_, h) => h).filter((h) =>
@@ -85,8 +75,8 @@ export default function CongestionChart({
         <div>
           <h2 id="congestion-chart-title">시간대별 구간 혼잡도</h2>
           <p className="chart-sub">
-            {DAY_LABEL[dayType]} {DIR_LABEL[dir]} · {def.label}({def.unit}) · 칸을 누르면 지도에서
-            그 시간과 구간을 보여 줘요.
+            {DAY_LABEL[dayType]} {DIR_LABEL[dir]} · {def.label}({def.unit}) · 칸을 누르면 그
+            시간대로 바뀌어요.
           </p>
         </div>
         <div className="segmented" role="group" aria-label="차트 방향">
@@ -168,17 +158,13 @@ export default function CongestionChart({
             const label = `${r.from.name} → ${r.to.name}`;
             return (
               <div key={r.segment.idx} className="heatmap-row" style={{ display: 'contents' }}>
-                <button
-                  type="button"
-                  className={`heatmap-label${muted ? ' is-muted' : ''}${
-                    r.segment.idx === selectedSegment ? ' is-selected' : ''
-                  }`}
+                <span
+                  className={`heatmap-label${muted ? ' is-muted' : ''}`}
                   style={{ gridColumn: 1, gridRow: i + 2 }}
                   title={label}
-                  onClick={() => onSelectSegment(r.segment.idx)}
                 >
                   {label}
-                </button>
+                </span>
                 {r.values.map((v, h) => {
                   const level = levelOf(v, def.thresholds);
                   const ran = r.trips[h] > 0;
@@ -202,10 +188,7 @@ export default function CongestionChart({
                           y: box.top - frame.top,
                         });
                       }}
-                      onClick={() => {
-                        onHourChange(h);
-                        onSelectSegment(r.segment.idx);
-                      }}
+                      onClick={() => onHourChange(h)}
                     />
                   );
                 })}
@@ -213,19 +196,12 @@ export default function CongestionChart({
             );
           })}
 
-          {/* 지금 고른 시간대 열과 지도에서 연 구간 줄을 테두리로 표시한다 */}
+          {/* 지금 고른 시간대 열을 테두리로 표시한다 */}
           <span
             className="heatmap-frame heatmap-frame-hour"
             style={{ gridColumn: hour + 2, gridRow: `1 / ${rows.length + 2}` }}
             aria-hidden
           />
-          {selectedRow >= 0 && (
-            <span
-              className="heatmap-frame heatmap-frame-row"
-              style={{ gridColumn: '1 / -1', gridRow: selectedRow + 2 }}
-              aria-hidden
-            />
-          )}
 
           {hover && hoverRow && (
             <div

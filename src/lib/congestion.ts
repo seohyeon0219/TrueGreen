@@ -260,3 +260,52 @@ export function hourlyGrid(
   }
   return [...rows.values()].sort((a, b) => a.from.seq - b.from.seq);
 }
+
+/** 시작~끝으로 고른 범위 전체 요약. 지도 카드에 쓴다 */
+export type RangeSummary = {
+  segments: Segment[];
+  distanceM: number;
+  // 고른 시간대의 값: 값이 있는 구간들의 평균과 가장 큰 구간
+  avg: number | null;
+  max: { value: number; from: Stop; to: Stop } | null;
+  // 고른 시간대의 평균 운행횟수 (구간마다 조금씩 다를 수 있어 평균)
+  trips: number | null;
+  // 0~23시 범위 평균
+  series: (number | null)[];
+};
+
+export function rangeSummary(
+  route: Pick<RouteData, 'stops' | 'segments' | 'hourlySegments'>,
+  dayType: DayType,
+  hour: number,
+  segmentIdx: number[],
+  metric: CongestionMetric,
+): RangeSummary {
+  const want = new Set(segmentIdx);
+  const segments = route.segments.filter((s) => want.has(s.idx));
+  const bySeq = new Map(route.stops.map((s) => [s.seq, s]));
+  const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+
+  const perHour: number[][] = Array.from({ length: 24 }, () => []);
+  const tripsNow: number[] = [];
+  let max: RangeSummary['max'] = null;
+  for (const h of route.hourlySegments) {
+    if (h.dayType !== dayType || !want.has(h.segmentIdx)) continue;
+    const v = h[metric];
+    if (v !== null) perHour[h.hour].push(v);
+    if (h.hour !== hour) continue;
+    if (h.trips > 0) tripsNow.push(h.trips);
+    if (v !== null && (!max || v > max.value)) {
+      const seg = segments.find((s) => s.idx === h.segmentIdx)!;
+      max = { value: v, from: bySeq.get(seg.fromSeq)!, to: bySeq.get(seg.toSeq)! };
+    }
+  }
+  return {
+    segments,
+    distanceM: segments.reduce((sum, s) => sum + s.distanceM, 0),
+    avg: mean(perHour[hour]),
+    max,
+    trips: mean(tripsNow),
+    series: perHour.map(mean),
+  };
+}

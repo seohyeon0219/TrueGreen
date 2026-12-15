@@ -6,6 +6,7 @@ import {
   METRICS,
   dailySeries,
   hourlyGrid,
+  rangeSummary,
   formatHour,
   hoursFor,
   levelLabel,
@@ -199,5 +200,35 @@ describe('hourlyGrid', () => {
         if (t === 0) expect(r.values[h]).toBeNull();
       });
     }
+  });
+});
+
+describe('rangeSummary', () => {
+  const data = route as unknown as RouteData;
+
+  it('고른 구간들의 거리 합·평균·최대를 낸다', () => {
+    const idx = data.segments
+      .filter((s) => s.dir === 'up')
+      .slice(3, 7)
+      .map((s) => s.idx);
+    const sum = rangeSummary(data, 'weekday', 8, idx, 'onboard');
+    const rows = rowsAt(data, 'weekday', 8);
+    const vals = idx.map((i) => rows.get(i)?.onboard).filter((v): v is number => v != null);
+    expect(sum.segments).toHaveLength(4);
+    expect(sum.distanceM).toBe(
+      data.segments.filter((s) => idx.includes(s.idx)).reduce((a, s) => a + s.distanceM, 0),
+    );
+    expect(sum.avg).toBeCloseTo(vals.reduce((a, b) => a + b, 0) / vals.length);
+    expect(sum.max?.value).toBe(Math.max(...vals));
+    expect(sum.series[8]).toBeCloseTo(sum.avg!);
+    expect(sum.series).toHaveLength(24);
+  });
+
+  it('운행이 없는 시간은 값이 비어 있다', () => {
+    const idx = data.segments.filter((s) => s.dir === 'up').map((s) => s.idx);
+    const sum = rangeSummary(data, 'weekday', 2, idx, 'onboard');
+    expect(sum.avg).toBeNull();
+    expect(sum.max).toBeNull();
+    expect(sum.trips).toBeNull();
   });
 });

@@ -18,7 +18,7 @@ import {
   LEVEL_WEIGHTS,
   METRICS,
   NO_DATA_COLOR,
-  dailySeries,
+  rangeSummary,
   formatHour,
   formatNumber,
   hoursFor,
@@ -59,20 +59,18 @@ type Props = {
   dayType: DayType;
   hour: number;
   onHourChange: (hour: number) => void;
-  // 시나리오에서 고른 적용 구간. 나머지 구간은 흐리게 그린다
+  // 시나리오에서 고른 적용 구간. 나머지 구간은 회색으로 흐리게 그린다 (없으면 전부 보통)
   activeSegments?: ReadonlySet<number>;
-  // 직접 고른 시작~끝 사이 구간. 혼잡도 색 그대로 굵게, 흰 테두리로 강조한다
+  // 직접 고른 시작~끝 사이 구간. 혼잡도 색 그대로 굵게, 흰 테두리로 강조하고 요약 카드를 띄운다
   highlightSegments?: ReadonlySet<number>;
   // 직접 고른 시작·끝 정류장과, 정류장을 눌렀을 때 부를 함수
   selectedStops?: { fromSeq: number | null; toSeq: number | null } | null;
   onStopClick?: (seq: number) => void;
-  // 지도의 빈 곳(정류장·선이 아닌 바탕)을 눌렀을 때. 고른 시작·끝을 비운다
-  onBlankClick?: () => void;
-  // 색으로 표시할 값과 상세를 연 구간. 아래 혼잡도 차트와 함께 쓰려고 App이 가진다
+  // 지도의 빈 곳(정류장·선이 아닌 바탕)이나 카드의 ×를 눌렀을 때. 고른 시작·끝을 비운다
+  onClearStops?: () => void;
+  // 색으로 표시할 값. 아래 혼잡도 차트와 함께 쓰려고 App이 가진다
   metric: CongestionMetric;
   onMetricChange: (metric: CongestionMetric) => void;
-  selectedSegment: number | null;
-  onSelectSegment: (idx: number | null) => void;
 };
 
 export default function MapView({
@@ -84,11 +82,9 @@ export default function MapView({
   highlightSegments,
   selectedStops,
   onStopClick,
-  onBlankClick,
+  onClearStops,
   metric,
   onMetricChange: setMetric,
-  selectedSegment: selectedIdx,
-  onSelectSegment: setSelectedIdx,
 }: Props) {
   const def = METRICS[metric];
   const lineWeight = (value: number | null) => {
@@ -109,25 +105,18 @@ export default function MapView({
     ];
   }, [route]);
 
-  const selected = geometries.find((g) => g.segment.idx === selectedIdx) ?? null;
   const [map, setMap] = useState<LeafletMap | null>(null);
 
-  // 선을 눌렀는데 정류장 점 바로 옆이면 정류장을 누른 것으로 본다. 점이 작아서 조금만 빗나가도
-  // 선의 넓은 누르는 범위가 먼저 잡혀, 같은 동작에 어떤 때는 상세 카드가 뜨고 어떤 때는 안 떴다.
-  const onLineClick = (e: LeafletMouseEvent, idx: number) => {
-    if (map && onStopClick) {
-      let nearest: { seq: number; d: number } | null = null;
-      for (const s of route.stops) {
-        const d = map.latLngToContainerPoint([s.lat, s.lng]).distanceTo(e.containerPoint);
-        if (d <= STOP_SNAP_PX && (!nearest || d < nearest.d)) nearest = { seq: s.seq, d };
-      }
-      if (nearest) {
-        setSelectedIdx(null);
-        onStopClick(nearest.seq);
-        return;
-      }
+  // 지도에서 누를 수 있는 것은 정류장뿐이다. 점이 작아서 선 위를 누르는 일이 많으므로,
+  // 선을 눌렀어도 정류장 점 가까이면 그 정류장을 누른 것으로 본다. 정류장에서 먼 선은 아무 일도 없다.
+  const onLineClick = (e: LeafletMouseEvent) => {
+    if (!map || !onStopClick) return;
+    let nearest: { seq: number; d: number } | null = null;
+    for (const s of route.stops) {
+      const d = map.latLngToContainerPoint([s.lat, s.lng]).distanceTo(e.containerPoint);
+      if (d <= STOP_SNAP_PX && (!nearest || d < nearest.d)) nearest = { seq: s.seq, d };
     }
-    setSelectedIdx(idx);
+    if (nearest) onStopClick(nearest.seq);
   };
 
   // 시작·끝으로 고른 정류장과 같은 자리의 반대 방향 정류장. 상·하행 점이 바로 옆에 붙어 있어
@@ -173,20 +162,13 @@ export default function MapView({
           className="leaflet-map"
         >
           <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} className="base-tiles" />
-          <BlankClick
-            onClick={() => {
-              setSelectedIdx(null);
-              onBlankClick?.();
-            }}
-          />
+          <BlankClick onClick={() => onClearStops?.()} />
 
           {/* 강조 테두리는 혼잡도 선 아래 층(400보다 낮은 390)에 깐다. 나중에 추가돼도 선을 덮지 않는다.
               테두리는 각 선과 같은 경로·같은 평행 이동을 쓰고, 선 굵기보다 조금만 굵게 그린다. */}
           <Pane name="range-highlight" style={{ zIndex: 390 }}>
             {geometries
-              .filter(
-                ({ segment }) => segment.idx === selectedIdx || highlightSegments?.has(segment.idx),
-              )
+              .filter(({ segment }) => highlightSegments?.has(segment.idx))
               .map(({ segment, line }) => {
                 const base = lineWeight(rows.get(segment.idx)?.[metric] ?? null);
                 return (
@@ -195,7 +177,7 @@ export default function MapView({
                     positions={line}
                     interactive={false}
                     pathOptions={{
-                      // 고른 구간·누른 구간은 흰 테두리를 둘러 지도 위로 떠 보이게 한다
+                      // 고른 구간은 흰 테두리를 둘러 지도 위로 떠 보이게 한다
                       color: '#ffffff',
                       weight: base + PICK_EXTRA + CASING_EXTRA,
                       opacity: 1,
@@ -211,13 +193,11 @@ export default function MapView({
             const row = rows.get(segment.idx);
             const value = row ? row[metric] : null;
             const level = levelOf(value, def.thresholds);
-            const isSelected = segment.idx === selectedIdx;
-            const isPicked = isSelected || !!highlightSegments?.has(segment.idx);
-            // 구간을 골랐으면 나머지는 회색으로 흐리게, 고른 구간은 혼잡도 색 그대로 굵게
-            const muted = !!highlightSegments && !isPicked;
+            const isPicked = !!highlightSegments?.has(segment.idx);
+            // 적용 구간(청라 중심부 같은 구간이든 직접 고른 시작~끝이든) 밖은 한 가지 모양으로 흐리게
+            const muted = !!activeSegments && !activeSegments.has(segment.idx);
             const levelColor = level === null ? NO_DATA_COLOR : LEVEL_COLORS[level];
             const color = muted ? MUTED_COLOR : levelColor;
-            const inScope = !activeSegments || activeSegments.has(segment.idx);
             const weight = level === null ? 4 : LEVEL_WEIGHTS[level];
             return (
               <Fragment key={segment.idx}>
@@ -227,7 +207,7 @@ export default function MapView({
                   pathOptions={{
                     color,
                     weight: isPicked ? weight + PICK_EXTRA : muted ? 4 : weight,
-                    opacity: isPicked ? 1 : muted ? 0.65 : inScope ? 1 : 0.3,
+                    opacity: muted ? 0.65 : 1,
                     lineCap: 'round',
                     lineJoin: 'round',
                     // 자료 없는 구간은 고른 구간이어도 점선으로 둔다
@@ -238,7 +218,7 @@ export default function MapView({
                 <Polyline
                   positions={line}
                   pathOptions={{ color: '#000', weight: 16, opacity: 0, lineCap: 'round' }}
-                  eventHandlers={{ click: (e) => onLineClick(e, segment.idx) }}
+                  eventHandlers={{ click: onLineClick }}
                 >
                   <Tooltip sticky>
                     <strong>
@@ -288,12 +268,7 @@ export default function MapView({
                     eventHandlers={
                       onStopClick
                         ? {
-                            // 정류장을 누르면 구간 상세를 닫는다. 열려 있던 구간의 초록 강조가
-                            // 남아 있으면 고른 정류장과 따로 떨어진 선이 강조된 것처럼 보인다.
-                            click: () => {
-                              setSelectedIdx(null);
-                              onStopClick(s.seq);
-                            },
+                            click: () => onStopClick(s.seq),
                           }
                         : undefined
                     }
@@ -324,16 +299,17 @@ export default function MapView({
           </p>
         )}
 
-        {selected && (
-          <SegmentDetail
-            key={selected.segment.idx}
+        {selectedStops?.fromSeq != null && (
+          <RangeCard
             route={route}
             dayType={dayType}
             hour={hour}
             metric={metric}
-            geometry={selected}
+            fromSeq={selectedStops.fromSeq}
+            toSeq={selectedStops.toSeq}
+            segmentIdx={highlightSegments ? [...highlightSegments] : []}
             onSelectHour={onHourChange}
-            onClose={() => setSelectedIdx(null)}
+            onClose={() => onClearStops?.()}
           />
         )}
       </div>
@@ -357,11 +333,7 @@ export default function MapView({
             {geometries.map(({ segment, from, to }) => {
               const row = rows.get(segment.idx);
               return (
-                <tr
-                  key={segment.idx}
-                  aria-selected={segment.idx === selectedIdx}
-                  onClick={() => setSelectedIdx(segment.idx)}
-                >
+                <tr key={segment.idx} aria-selected={!!highlightSegments?.has(segment.idx)}>
                   <td>{segment.dir ? DIR_LABEL[segment.dir] : '-'}</td>
                   <td>
                     {from.name} → {to.name}
@@ -412,79 +384,99 @@ function Legend({ def }: { def: MetricDef }) {
   );
 }
 
-type DetailProps = {
+type RangeCardProps = {
   route: RouteData;
   dayType: DayType;
   hour: number;
   metric: CongestionMetric;
-  geometry: ReturnType<typeof segmentGeometries>[number];
+  fromSeq: number;
+  toSeq: number | null;
+  segmentIdx: number[];
   onSelectHour: (hour: number) => void;
   onClose: () => void;
 };
 
-function SegmentDetail({
+/** 시작~끝 범위 요약 카드. 시작만 골랐으면 끝을 고르라는 안내만 보인다 */
+function RangeCard({
   route,
   dayType,
   hour,
   metric,
-  geometry,
+  fromSeq,
+  toSeq,
+  segmentIdx,
   onSelectHour,
   onClose,
-}: DetailProps) {
-  const { segment, from, to } = geometry;
-  const row = rowsAt(route, dayType, hour).get(segment.idx);
+}: RangeCardProps) {
   const def = METRICS[metric];
-  const series = dailySeries(route, dayType, segment.idx, metric);
+  const name = (seq: number) => route.stops.find((s) => s.seq === seq)?.name ?? '';
+  const complete = toSeq !== null && segmentIdx.length > 0;
+  const sum = complete ? rangeSummary(route, dayType, hour, segmentIdx, metric) : null;
+  const dir = sum?.segments[0]?.dir;
 
   return (
-    <aside className="segment-detail" aria-label="구간 상세">
+    <aside className="segment-detail" aria-label="고른 구간 요약">
       <header>
         <div>
           <span className="detail-dir">
-            {segment.dir ? `${DIR_LABEL[segment.dir]} ` : ''}
-            {segment.idx + 1}번째 구간
+            {sum
+              ? `${dir ? `${DIR_LABEL[dir]} · ` : ''}구간 ${sum.segments.length}개`
+              : '시작 정류장'}
           </span>
-          <h3>
-            {from.name} → {to.name}
-          </h3>
+          <h3>{complete ? `${name(fromSeq)} → ${name(toSeq!)}` : name(fromSeq)}</h3>
         </div>
-        <button type="button" className="close" onClick={onClose} aria-label="상세 닫기">
+        <button type="button" className="close" onClick={onClose} aria-label="선택 지우기">
           ×
         </button>
       </header>
 
-      <p className="detail-when">
-        {DAY_LABEL[dayType]} {formatHour(hour)}
-      </p>
-      <dl>
-        <dt>구간 재차인원</dt>
-        <dd>
-          {formatNumber(row?.onboard)}
-          {row?.onboard != null && <small> 명/시간</small>}
-        </dd>
-        <dt>운행횟수</dt>
-        <dd>
-          {formatNumber(row?.trips)}
-          {row && <small> 회</small>}
-        </dd>
-        <dt>버스 1대당 탑승</dt>
-        <dd>
-          {formatNumber(row?.avgLoad)}
-          {row?.avgLoad != null && <small> 명/대</small>}
-        </dd>
-        <dt>운행 속도</dt>
-        <dd>
-          {formatNumber(row?.speedKmh)}
-          {row?.speedKmh != null && <small> km/h</small>}
-        </dd>
-        <dt>구간 거리</dt>
-        <dd>
-          {segment.distanceM.toLocaleString('ko-KR')}
-          <small> m</small>
-        </dd>
-      </dl>
-
-      <HourBars series={series} hour={hour} def={def} onSelectHour={onSelectHour} />
+      {!sum ? (
+        <p className="detail-when">끝 정류장을 누르면 이 구간 요약이 보여요.</p>
+      ) : (
+        <>
+          <p className="detail-when">
+            {DAY_LABEL[dayType]} {formatHour(hour)}
+          </p>
+          <dl>
+            <dt>총 거리</dt>
+            <dd>
+              {(sum.distanceM / 1000).toLocaleString('ko-KR', { maximumFractionDigits: 1 })}
+              <small> km</small>
+            </dd>
+            <dt>평균 {def.label}</dt>
+            <dd>
+              {formatNumber(sum.avg)}
+              {sum.avg !== null && <small> {def.unit}</small>}
+            </dd>
+            <dt>가장 붐비는 구간</dt>
+            <dd className="detail-max">
+              {sum.max ? (
+                <>
+                  {formatNumber(sum.max.value)}
+                  <small> {def.unit}</small>
+                  <span>
+                    {sum.max.from.name} → {sum.max.to.name}
+                  </span>
+                </>
+              ) : (
+                '-'
+              )}
+            </dd>
+            <dt>운행횟수</dt>
+            <dd>
+              {formatNumber(sum.trips)}
+              {sum.trips !== null && <small> 회</small>}
+            </dd>
+          </dl>
+          <HourBars
+            series={sum.series}
+            hour={hour}
+            def={def}
+            label={`하루 동안 범위 평균 ${def.label} (${def.unit})`}
+            onSelectHour={onSelectHour}
+          />
+        </>
+      )}
     </aside>
   );
 }
@@ -493,11 +485,13 @@ function HourBars({
   series,
   hour,
   def,
+  label,
   onSelectHour,
 }: {
   series: (number | null)[];
   hour: number;
   def: MetricDef;
+  label: string;
   onSelectHour: (hour: number) => void;
 }) {
   const width = 264;
@@ -508,9 +502,7 @@ function HourBars({
 
   return (
     <figure className="hour-bars">
-      <figcaption>
-        하루 동안 {def.label} ({def.unit})
-      </figcaption>
+      <figcaption>{label}</figcaption>
       <svg viewBox={`0 0 ${width} ${height + 14}`} role="img" aria-label={`시간대별 ${def.label}`}>
         <line x1={0} x2={width} y1={height} y2={height} className="baseline" />
         {series.map((v, h) => {
