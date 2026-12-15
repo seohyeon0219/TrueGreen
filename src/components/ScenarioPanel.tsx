@@ -6,6 +6,7 @@ import {
   directionStops,
   headwayRange,
   completeRange,
+  endAlignedSteps,
   updateInput,
   type ScenarioInput,
   type StopPick,
@@ -350,11 +351,8 @@ function Slider({
 }: SliderProps) {
   const pos = (v: number) => `${((v - min) / (max - min || 1)) * 100}%`;
   // alignEnd: 기본 슬라이더는 min에서 step씩 세므로 max가 눈금에 없으면 끝에 닿지 않는다.
-  // 0..n 칸으로 바꿔 n칸째를 max에 두고, 0칸째는 min으로 맞춘다.
-  const n = Math.max(1, Math.ceil((max - min) / step - 1e-9));
-  const toIndex = (v: number) =>
-    v <= min ? 0 : Math.min(n, Math.max(0, n - Math.round((max - v) / step)));
-  const fromIndex = (i: number) => (i >= n ? max : Math.max(min, max - (n - i) * step));
+  // 0..n 칸으로 바꿔 n칸째를 max에 둔다. 나머지 칸은 저장값(0.1분 단위)과 같은 눈금이다.
+  const { n, toIndex, fromIndex } = endAlignedSteps(min, max, step);
   const fill = alignEnd ? `${(toIndex(value) / n) * 100}%` : pos(value);
   return (
     <div className="slider">

@@ -5,6 +5,7 @@ import { simulate } from './simulate';
 import type { Assumptions, RouteData, SimulationRoute } from './types';
 import {
   clampHeadway,
+  endAlignedSteps,
   currentHeadways,
   directionStops,
   headwayRange,
@@ -62,6 +63,28 @@ describe('headwayRange · clampHeadway', () => {
     expect(clampHeadway(99, range)).toBe(10.43);
     expect(clampHeadway(10.4, range)).toBe(10.43);
     expect(clampHeadway(9.27, range)).toBe(9.3);
+  });
+});
+
+describe('endAlignedSteps (목표 배차 슬라이더 눈금)', () => {
+  // 청라 중심부 평일 08시: 상한 60/5.75 ≈ 10.4348분
+  const cases = [60 / 5.75, 60 / 3.95, 10.43, 12, 8.571];
+
+  it.each(cases)('상한 %f: 모든 칸이 저장 후 같은 칸으로 돌아온다', (max) => {
+    const range = { min: 8, max, locked: false };
+    const { n, toIndex, fromIndex } = endAlignedSteps(8, max, 0.1);
+    for (let i = 0; i <= n; i++) {
+      expect(toIndex(clampHeadway(fromIndex(i), range)), `칸 ${i}`).toBe(i);
+    }
+  });
+
+  it.each(cases)('상한 %f: 하한에서 한 칸 올리면 값이 커지고, 마지막 칸은 정확히 상한', (max) => {
+    const range = { min: 8, max, locked: false };
+    const { n, toIndex, fromIndex } = endAlignedSteps(8, max, 0.1);
+    expect(toIndex(8)).toBe(0);
+    expect(clampHeadway(fromIndex(1), range)).toBeGreaterThan(8);
+    expect(fromIndex(n)).toBe(max);
+    expect(toIndex(max)).toBe(n);
   });
 });
 

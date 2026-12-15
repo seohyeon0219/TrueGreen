@@ -183,6 +183,21 @@ export function clampHeadway(value: number, range: HeadwayRange): number {
 }
 
 /**
+ * 오른쪽 끝을 max에 맞춘 슬라이더 눈금. 0..n-1칸은 min부터 step씩(clampHeadway가 저장하는
+ * 0.1분 단위와 같은 값), n칸째는 max다. max에서 step/2 안쪽 눈금은 clampHeadway가 max로
+ * 붙이므로 빼서, 어느 칸이든 저장한 뒤 다시 같은 칸으로 돌아오게 한다.
+ */
+export function endAlignedSteps(min: number, max: number, step: number) {
+  const snap = step / 2;
+  const n = Math.max(1, Math.floor((max - snap - min) / step - 1e-9) + 1);
+  const toIndex = (v: number) =>
+    v >= max - snap ? n : Math.min(n - 1, Math.max(0, Math.round((v - min) / step)));
+  const fromIndex = (i: number) =>
+    i >= n ? max : Math.round((min + Math.max(0, i) * step) * 1e6) / 1e6;
+  return { n, toIndex, fromIndex };
+}
+
+/**
  * 입력을 바꾼 뒤의 시나리오. 요일·시간·구간이 바뀌면 배차 슬라이더 범위가 바뀌므로
  * 목표 배차를 다시 맞춘다. "지금 배차"에 있었다면 새 구간의 지금 배차로 따라가고,
  * 사용자가 줄여 둔 값이면 그 값을 새 범위 안으로만 맞춘다.
