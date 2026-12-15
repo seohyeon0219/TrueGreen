@@ -113,6 +113,16 @@ export default function App() {
           highlightSegments={picked ? activeSegments : undefined}
           selectedStops={input.stopRange}
           onStopClick={onStopClick}
+          onBlankClick={() => {
+            if (
+              !input.stopRange ||
+              (input.stopRange.fromSeq === null && input.stopRange.toSeq === null)
+            )
+              return;
+            setInput((prev) =>
+              updateInput(ROUTE, ASSUMPTIONS, prev, { stopRange: { fromSeq: null, toSeq: null } }),
+            );
+          }}
         />
         <CongestionChart />
       </main>

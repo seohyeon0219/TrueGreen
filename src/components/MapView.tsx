@@ -1,5 +1,13 @@
 import { Fragment, useMemo, useState } from 'react';
-import { CircleMarker, MapContainer, Pane, Polyline, TileLayer, Tooltip } from 'react-leaflet';
+import {
+  CircleMarker,
+  MapContainer,
+  Pane,
+  Polyline,
+  TileLayer,
+  Tooltip,
+  useMapEvents,
+} from 'react-leaflet';
 import type { LatLngBoundsExpression } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { DayType, RouteData } from '../lib/types';
@@ -51,11 +59,13 @@ type Props = {
   onHourChange: (hour: number) => void;
   // 시나리오에서 고른 적용 구간. 나머지 구간은 흐리게 그린다
   activeSegments?: ReadonlySet<number>;
-  // 직접 고른 시작~끝 사이 구간. 초록 테두리로 강조한다
+  // 직접 고른 시작~끝 사이 구간. 혼잡도 색 그대로 굵게, 흰 테두리로 강조한다
   highlightSegments?: ReadonlySet<number>;
   // 직접 고른 시작·끝 정류장과, 정류장을 눌렀을 때 부를 함수
   selectedStops?: { fromSeq: number | null; toSeq: number | null } | null;
   onStopClick?: (seq: number) => void;
+  // 지도의 빈 곳(정류장·선이 아닌 바탕)을 눌렀을 때. 고른 시작·끝을 비운다
+  onBlankClick?: () => void;
 };
 
 export default function MapView({
@@ -67,6 +77,7 @@ export default function MapView({
   highlightSegments,
   selectedStops,
   onStopClick,
+  onBlankClick,
 }: Props) {
   const [metric, setMetric] = useState<CongestionMetric>('onboard');
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
@@ -134,6 +145,12 @@ export default function MapView({
           className="leaflet-map"
         >
           <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} className="base-tiles" />
+          <BlankClick
+            onClick={() => {
+              setSelectedIdx(null);
+              onBlankClick?.();
+            }}
+          />
 
           {/* 강조 테두리는 혼잡도 선 아래 층(400보다 낮은 390)에 깐다. 나중에 추가돼도 선을 덮지 않는다.
               테두리는 각 선과 같은 경로·같은 평행 이동을 쓰고, 선 굵기보다 조금만 굵게 그린다. */}
@@ -500,4 +517,19 @@ function HourBars({
       </svg>
     </figure>
   );
+}
+
+/**
+ * 지도 바탕을 눌렀을 때만 부른다. Leaflet은 끌어서 옮긴 뒤에는 click을 보내지 않으므로
+ * 드래그로는 불리지 않는다. 정류장·선(누를 수 있는 도형)을 누른 click도 지도까지 올라오므로 거른다.
+ */
+function BlankClick({ onClick }: { onClick: () => void }) {
+  useMapEvents({
+    click: (e) => {
+      const target = e.originalEvent.target as Element | null;
+      if (target?.closest('.leaflet-interactive')) return;
+      onClick();
+    },
+  });
+  return null;
 }
