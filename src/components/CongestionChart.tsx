@@ -71,6 +71,14 @@ export default function CongestionChart({
   const columns = `minmax(140px, 220px) repeat(24, minmax(14px, 1fr))`;
   const selectedRow = rows.findIndex((r) => r.segment.idx === selectedSegment);
 
+  // 빈 칸이 왜 비었는지 차트 아래에 적는다. 운행이 아예 없는 시간과, 운행은 있지만 값이 없는 구간
+  const idleHours = Array.from({ length: 24 }, (_, h) => h).filter((h) =>
+    rows.every((r) => r.trips[h] === 0),
+  );
+  const noDataRows = rows.filter(
+    (r) => r.trips.some((t) => t > 0) && r.values.every((v, h) => r.trips[h] === 0 || v === null),
+  );
+
   return (
     <section className="congestion-chart" aria-labelledby="congestion-chart-title">
       <div className="chart-head">
@@ -117,6 +125,22 @@ export default function CongestionChart({
           운행 없음
         </li>
       </ul>
+      {(idleHours.length > 0 || noDataRows.length > 0) && (
+        <p className="chart-note">
+          {idleHours.length > 0 && (
+            <>
+              빈 칸: {hourRanges(idleHours)}에는 이 방향 버스가 다니지 않아요. 첫차·막차 시간이 걸친
+              칸도 일부 구간만 비어 있어요.{' '}
+            </>
+          )}
+          {noDataRows.length > 0 && (
+            <>
+              빗금: {noDataRows.map((r) => `${r.from.name} → ${r.to.name}`).join(', ')} 구간은
+              버스는 다니지만 원본 자료에 {def.label} 값이 없어요.
+            </>
+          )}
+        </p>
+      )}
 
       <div className="heatmap-scroll">
         <div
@@ -235,4 +259,15 @@ export default function CongestionChart({
       </div>
     </section>
   );
+}
+
+/** [2, 3, 5] → "2~3시, 5시" */
+function hourRanges(hours: number[]): string {
+  const parts: string[] = [];
+  for (let i = 0; i < hours.length; i++) {
+    const start = hours[i];
+    while (i + 1 < hours.length && hours[i + 1] === hours[i] + 1) i++;
+    parts.push(start === hours[i] ? `${start}시` : `${start}~${hours[i]}시`);
+  }
+  return parts.join(', ');
 }
