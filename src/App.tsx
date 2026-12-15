@@ -1,7 +1,7 @@
 import route from './data/route.json';
 import assumptions from './data/assumptions.json';
 import { simulate } from './lib/simulate';
-import type { Assumptions, SimulationRoute } from './lib/types';
+import type { Assumptions, RouteData, SimulationRoute } from './lib/types';
 import MapView from './components/MapView';
 import CongestionChart from './components/CongestionChart';
 import ScenarioPanel from './components/ScenarioPanel';
@@ -20,13 +20,33 @@ export default function App() {
   });
 
   return (
-    <main>
-      <MapView />
-      <CongestionChart />
-      <ScenarioPanel />
-      <ResultCard result={result} />
-      <BreakEvenChart />
-      <AssumptionPanel />
-    </main>
+    <div className="app">
+      <header className="app-header">
+        <h1>
+          TrueGreen <span>· {route.meta.routeNo}번 배차 시뮬레이터</span>
+        </h1>
+        <p>배차를 늘리면 탄소가 얼마나 줄어들까?</p>
+      </header>
+
+      {/* 왼쪽: 시나리오 메뉴 (지오지브라의 대수 창처럼 변수를 고르고 조정) */}
+      <aside className="app-sidebar" aria-label="시나리오 설정">
+        <h2 className="panel-title">시나리오</h2>
+        <ScenarioPanel />
+      </aside>
+
+      {/* 가운데: 지도 */}
+      <main className="app-main">
+        <MapView route={route as RouteData} />
+        <CongestionChart />
+      </main>
+
+      {/* 오른쪽: 결과 */}
+      <aside className="app-results" aria-label="계산 결과">
+        <h2 className="panel-title">결과</h2>
+        <ResultCard result={result} />
+        <BreakEvenChart />
+        <AssumptionPanel />
+      </aside>
+    </div>
   );
 }

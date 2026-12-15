@@ -1,3 +1,398 @@
-export default function MapView() {
-  return <section>MapView</section>;
+import { useMemo, useState } from 'react';
+import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip } from 'react-leaflet';
+import type { LatLngBoundsExpression } from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import type { DayType, RouteData } from '../lib/types';
+import routeShape from '../data/route-shape.json';
+import {
+  LEVEL_COLORS,
+  LEVEL_WEIGHTS,
+  METRICS,
+  NO_DATA_COLOR,
+  dailySeries,
+  formatHour,
+  formatNumber,
+  hoursFor,
+  levelLabel,
+  levelOf,
+  rowsAt,
+  segmentGeometries,
+  type CongestionMetric,
+  type MetricDef,
+  type RouteShape,
+} from '../lib/congestion';
+
+const ROAD_SHAPE = routeShape as RouteShape;
+
+// 기본값: OpenStreetMap 표준 타일 (무료, 저작자 표시 필수, 대량·오프라인 다운로드 금지)
+// https://operations.osmfoundation.org/policies/tiles/
+const TILE_URL = import.meta.env.VITE_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const TILE_ATTRIBUTION =
+  import.meta.env.VITE_TILE_ATTRIBUTION ||
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+
+const DAY_LABEL: Record<DayType, string> = { weekday: '평일', holiday: '휴일' };
+const DIR_LABEL = { up: '상행', down: '하행' } as const;
+
+type Props = {
+  route: RouteData;
+  defaultDayType?: DayType;
+  defaultHour?: number;
+};
+
+export default function MapView({ route, defaultDayType = 'weekday', defaultHour = 8 }: Props) {
+  const [dayType, setDayType] = useState<DayType>(defaultDayType);
+  const [hour, setHour] = useState(defaultHour);
+  const [metric, setMetric] = useState<CongestionMetric>('onboard');
+  const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
+
+  const def = METRICS[metric];
+  const geometries = useMemo(() => segmentGeometries(route, ROAD_SHAPE), [route]);
+  const hours = useMemo(() => hoursFor(route, dayType), [route, dayType]);
+  const rows = useMemo(() => rowsAt(route, dayType, hour), [route, dayType, hour]);
+  const hasHour = hours.includes(hour);
+
+  const bounds = useMemo<LatLngBoundsExpression>(() => {
+    const lats = route.stops.map((s) => s.lat);
+    const lngs = route.stops.map((s) => s.lng);
+    return [
+      [Math.min(...lats), Math.min(...lngs)],
+      [Math.max(...lats), Math.max(...lngs)],
+    ];
+  }, [route]);
+
+  const selected = geometries.find((g) => g.segment.idx === selectedIdx) ?? null;
+
+  return (
+    <section className="map-view" aria-label={`${route.meta.routeNo}번 구간별 혼잡도 지도`}>
+      <div className="map-toolbar">
+        <div className="segmented" role="group" aria-label="요일 구분">
+          {(Object.keys(DAY_LABEL) as DayType[]).map((d) => (
+            <button
+              key={d}
+              type="button"
+              aria-pressed={dayType === d}
+              onClick={() => setDayType(d)}
+            >
+              {DAY_LABEL[d]}
+            </button>
+          ))}
+        </div>
+
+        <label className="hour-picker">
+          <span>
+            시간대 <strong>{formatHour(hour)}</strong>
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={23}
+            step={1}
+            value={hour}
+            onChange={(e) => setHour(Number(e.target.value))}
+            aria-valuetext={formatHour(hour)}
+          />
+        </label>
+
+        <div className="segmented" role="group" aria-label="색으로 표시할 값">
+          {(Object.keys(METRICS) as CongestionMetric[]).map((m) => (
+            <button
+              key={m}
+              type="button"
+              aria-pressed={metric === m}
+              onClick={() => setMetric(m)}
+              title={METRICS[m].description}
+            >
+              {METRICS[m].label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="map-frame">
+        <MapContainer
+          bounds={bounds}
+          boundsOptions={{ padding: [24, 24] }}
+          scrollWheelZoom
+          className="leaflet-map"
+        >
+          <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} className="base-tiles" />
+
+          {geometries.map(({ segment, from, to, line }) => {
+            const row = rows.get(segment.idx);
+            const value = row ? row[metric] : null;
+            const level = levelOf(value, def.thresholds);
+            const isSelected = segment.idx === selectedIdx;
+            const color = level === null ? NO_DATA_COLOR : LEVEL_COLORS[level];
+            const weight = level === null ? 4 : LEVEL_WEIGHTS[level];
+            return (
+              <Polyline
+                key={segment.idx}
+                positions={line}
+                pathOptions={{
+                  color,
+                  weight: isSelected ? weight + 4 : weight,
+                  opacity: 1,
+                  lineCap: 'round',
+                  dashArray: level === null ? '2 8' : undefined,
+                }}
+                eventHandlers={{ click: () => setSelectedIdx(segment.idx) }}
+              >
+                <Tooltip sticky>
+                  <strong>
+                    {from.name} → {to.name}
+                  </strong>
+                  <br />
+                  {segment.dir ? `${DIR_LABEL[segment.dir]} · ` : ''}
+                  {def.label} {formatNumber(value)}
+                  {value === null ? '' : ` ${def.unit}`}
+                </Tooltip>
+              </Polyline>
+            );
+          })}
+
+          {route.stops.map((s) => (
+            <CircleMarker
+              key={s.seq}
+              center={[s.lat, s.lng]}
+              radius={4}
+              pathOptions={{ color: '#24302b', weight: 1.5, fillColor: '#ffffff', fillOpacity: 1 }}
+            >
+              <Tooltip direction="top" offset={[0, -4]}>
+                {s.name}
+              </Tooltip>
+            </CircleMarker>
+          ))}
+        </MapContainer>
+
+        <Legend def={def} />
+        {!hasHour && (
+          <p className="map-notice" role="status">
+            {DAY_LABEL[dayType]} {formatHour(hour)}에는 운행 자료가 없습니다.
+          </p>
+        )}
+
+        {selected && (
+          <SegmentDetail
+            key={selected.segment.idx}
+            route={route}
+            dayType={dayType}
+            hour={hour}
+            metric={metric}
+            geometry={selected}
+            onSelectHour={setHour}
+            onClose={() => setSelectedIdx(null)}
+          />
+        )}
+      </div>
+
+      <details className="map-table">
+        <summary>
+          {DAY_LABEL[dayType]} {formatHour(hour)} 구간별 수치 표로 보기
+        </summary>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">방향</th>
+              <th scope="col">구간</th>
+              <th scope="col">거리(m)</th>
+              <th scope="col">재차인원(명/시간)</th>
+              <th scope="col">운행(회)</th>
+              <th scope="col">1대당(명/대)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {geometries.map(({ segment, from, to }) => {
+              const row = rows.get(segment.idx);
+              return (
+                <tr
+                  key={segment.idx}
+                  aria-selected={segment.idx === selectedIdx}
+                  onClick={() => setSelectedIdx(segment.idx)}
+                >
+                  <td>{segment.dir ? DIR_LABEL[segment.dir] : '-'}</td>
+                  <td>
+                    {from.name} → {to.name}
+                  </td>
+                  <td className="num">{segment.distanceM.toLocaleString('ko-KR')}</td>
+                  <td className="num">{formatNumber(row?.onboard)}</td>
+                  <td className="num">{formatNumber(row?.trips)}</td>
+                  <td className="num">{formatNumber(row?.avgLoad)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </details>
+
+      <p className="map-source">
+        자료: {route.meta.sources.hourly}. 노선 경로: 정류장 사이를 OSRM 도로 길찾기로 이은 것으로(
+        {ROAD_SHAPE.meta.generatedAt} 생성), 실제 버스 경로와 일부 다를 수 있습니다. 가정역 회차
+        구간은 직선으로 표시합니다. 도로 데이터 © OpenStreetMap contributors.
+      </p>
+    </section>
+  );
+}
+
+function Legend({ def }: { def: MetricDef }) {
+  return (
+    <div className="map-legend" aria-label="범례">
+      <div className="legend-title">
+        {def.label} <span>({def.unit})</span>
+      </div>
+      <ul>
+        {LEVEL_COLORS.map((c, i) => (
+          <li key={c}>
+            <span
+              className="legend-swatch"
+              style={{ background: c, height: LEVEL_WEIGHTS[i] }}
+              aria-hidden
+            />
+            {levelLabel(i, def)}
+          </li>
+        ))}
+        <li>
+          <span className="legend-swatch legend-swatch-nodata" aria-hidden />
+          자료 없음
+        </li>
+      </ul>
+    </div>
+  );
+}
+
+type DetailProps = {
+  route: RouteData;
+  dayType: DayType;
+  hour: number;
+  metric: CongestionMetric;
+  geometry: ReturnType<typeof segmentGeometries>[number];
+  onSelectHour: (hour: number) => void;
+  onClose: () => void;
+};
+
+function SegmentDetail({
+  route,
+  dayType,
+  hour,
+  metric,
+  geometry,
+  onSelectHour,
+  onClose,
+}: DetailProps) {
+  const { segment, from, to } = geometry;
+  const row = rowsAt(route, dayType, hour).get(segment.idx);
+  const def = METRICS[metric];
+  const series = dailySeries(route, dayType, segment.idx, metric);
+
+  return (
+    <aside className="segment-detail" aria-label="구간 상세">
+      <header>
+        <div>
+          <span className="detail-dir">
+            {segment.dir ? `${DIR_LABEL[segment.dir]} ` : ''}
+            {segment.idx + 1}번째 구간
+          </span>
+          <h3>
+            {from.name} → {to.name}
+          </h3>
+        </div>
+        <button type="button" className="close" onClick={onClose} aria-label="상세 닫기">
+          ×
+        </button>
+      </header>
+
+      <p className="detail-when">
+        {DAY_LABEL[dayType]} {formatHour(hour)}
+      </p>
+      <dl>
+        <dt>구간 재차인원</dt>
+        <dd>
+          {formatNumber(row?.onboard)}
+          {row?.onboard != null && <small> 명/시간</small>}
+        </dd>
+        <dt>운행횟수</dt>
+        <dd>
+          {formatNumber(row?.trips)}
+          {row && <small> 회</small>}
+        </dd>
+        <dt>버스 1대당 탑승</dt>
+        <dd>
+          {formatNumber(row?.avgLoad)}
+          {row?.avgLoad != null && <small> 명/대</small>}
+        </dd>
+        <dt>운행 속도</dt>
+        <dd>
+          {formatNumber(row?.speedKmh)}
+          {row?.speedKmh != null && <small> km/h</small>}
+        </dd>
+        <dt>구간 거리</dt>
+        <dd>
+          {segment.distanceM.toLocaleString('ko-KR')}
+          <small> m</small>
+        </dd>
+      </dl>
+
+      <HourBars series={series} hour={hour} def={def} onSelectHour={onSelectHour} />
+    </aside>
+  );
+}
+
+function HourBars({
+  series,
+  hour,
+  def,
+  onSelectHour,
+}: {
+  series: (number | null)[];
+  hour: number;
+  def: MetricDef;
+  onSelectHour: (hour: number) => void;
+}) {
+  const width = 264;
+  const height = 72;
+  const gap = 2;
+  const barW = (width - gap * 23) / 24;
+  const max = Math.max(1, ...series.map((v) => v ?? 0));
+
+  return (
+    <figure className="hour-bars">
+      <figcaption>
+        하루 동안 {def.label} ({def.unit})
+      </figcaption>
+      <svg viewBox={`0 0 ${width} ${height + 14}`} role="img" aria-label={`시간대별 ${def.label}`}>
+        <line x1={0} x2={width} y1={height} y2={height} className="baseline" />
+        {series.map((v, h) => {
+          const x = h * (barW + gap);
+          const barH = v === null ? 0 : Math.max(v > 0 ? 2 : 0, (v / max) * (height - 4));
+          return (
+            <g key={h} className="hour-bar" onClick={() => onSelectHour(h)}>
+              <rect x={x - gap / 2} y={0} width={barW + gap} height={height} fill="transparent" />
+              <rect
+                x={x}
+                y={height - barH}
+                width={barW}
+                height={barH}
+                rx={Math.min(2, barW / 2)}
+                className={h === hour ? 'bar current' : 'bar'}
+              />
+              <title>
+                {formatHour(h)} · {v === null ? '자료 없음' : `${formatNumber(v)} ${def.unit}`}
+              </title>
+            </g>
+          );
+        })}
+        {[0, 6, 12, 18, 23].map((h) => (
+          <text
+            key={h}
+            x={h === 0 ? 0 : h === 23 ? width : h * (barW + gap) + barW / 2}
+            y={height + 12}
+            className="tick"
+            textAnchor={h === 0 ? 'start' : h === 23 ? 'end' : 'middle'}
+          >
+            {h}시
+          </text>
+        ))}
+      </svg>
+    </figure>
+  );
 }
