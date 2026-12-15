@@ -269,6 +269,12 @@ button {
   cursor: pointer;
 }
 
+/* 구간 선을 누르면 브라우저가 선 전체를 감싸는 네모난 포커스 테두리를 그려
+   경로가 블록을 도는 것처럼 보인다. 선택 표시는 선 굵기로 하므로 테두리는 끈다. */
+.leaflet-container path.leaflet-interactive:focus {
+  outline: none;
+}
+
 .map-legend,
 .segment-detail,
 .map-notice {
