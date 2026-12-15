@@ -36,13 +36,14 @@ const DIR_LABEL = { up: '상행', down: '하행' } as const;
 
 type Props = {
   route: RouteData;
-  defaultDayType?: DayType;
-  defaultHour?: number;
+  dayType: DayType;
+  hour: number;
+  onHourChange: (hour: number) => void;
+  // 시나리오에서 고른 적용 구간. 나머지 구간은 흐리게 그린다
+  activeSegments?: ReadonlySet<number>;
 };
 
-export default function MapView({ route, defaultDayType = 'weekday', defaultHour = 8 }: Props) {
-  const [dayType, setDayType] = useState<DayType>(defaultDayType);
-  const [hour, setHour] = useState(defaultHour);
+export default function MapView({ route, dayType, hour, onHourChange, activeSegments }: Props) {
   const [metric, setMetric] = useState<CongestionMetric>('onboard');
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
 
@@ -66,33 +67,9 @@ export default function MapView({ route, defaultDayType = 'weekday', defaultHour
   return (
     <section className="map-view" aria-label={`${route.meta.routeNo}번 구간별 혼잡도 지도`}>
       <div className="map-toolbar">
-        <div className="segmented" role="group" aria-label="요일 구분">
-          {(Object.keys(DAY_LABEL) as DayType[]).map((d) => (
-            <button
-              key={d}
-              type="button"
-              aria-pressed={dayType === d}
-              onClick={() => setDayType(d)}
-            >
-              {DAY_LABEL[d]}
-            </button>
-          ))}
-        </div>
-
-        <label className="hour-picker">
-          <span>
-            시간대 <strong>{formatHour(hour)}</strong>
-          </span>
-          <input
-            type="range"
-            min={0}
-            max={23}
-            step={1}
-            value={hour}
-            onChange={(e) => setHour(Number(e.target.value))}
-            aria-valuetext={formatHour(hour)}
-          />
-        </label>
+        <p className="map-when">
+          {DAY_LABEL[dayType]} {formatHour(hour)}
+        </p>
 
         <div className="segmented" role="group" aria-label="색으로 표시할 값">
           {(Object.keys(METRICS) as CongestionMetric[]).map((m) => (
@@ -124,6 +101,7 @@ export default function MapView({ route, defaultDayType = 'weekday', defaultHour
             const level = levelOf(value, def.thresholds);
             const isSelected = segment.idx === selectedIdx;
             const color = level === null ? NO_DATA_COLOR : LEVEL_COLORS[level];
+            const inScope = !activeSegments || activeSegments.has(segment.idx);
             const weight = level === null ? 4 : LEVEL_WEIGHTS[level];
             return (
               <Polyline
@@ -132,7 +110,7 @@ export default function MapView({ route, defaultDayType = 'weekday', defaultHour
                 pathOptions={{
                   color,
                   weight: isSelected ? weight + 4 : weight,
-                  opacity: 1,
+                  opacity: inScope ? 1 : 0.3,
                   lineCap: 'round',
                   dashArray: level === null ? '2 8' : undefined,
                 }}
@@ -180,7 +158,7 @@ export default function MapView({ route, defaultDayType = 'weekday', defaultHour
             hour={hour}
             metric={metric}
             geometry={selected}
-            onSelectHour={setHour}
+            onSelectHour={onHourChange}
             onClose={() => setSelectedIdx(null)}
           />
         )}
