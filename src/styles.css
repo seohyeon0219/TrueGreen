@@ -943,8 +943,8 @@ button {
 }
 
 .heatmap-tip {
-  position: absolute;
-  z-index: 3;
+  position: fixed;
+  z-index: 1000;
   display: flex;
   flex-direction: column;
   gap: 1px;

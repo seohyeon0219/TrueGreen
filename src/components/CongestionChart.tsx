@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { DayType, RouteData } from '../lib/types';
 import {
   LEVEL_COLORS,
@@ -28,7 +28,14 @@ type Props = {
   pickedDir?: Dir | null;
 };
 
-type Hover = { idx: number; hour: number; x: number; y: number };
+// 칸의 화면 좌표(viewport). 말풍선은 position: fixed로 띄워 차트의 가로 스크롤 영역에 잘리지 않게 한다
+type Hover = {
+  idx: number;
+  hour: number;
+  cell: { left: number; top: number; right: number; bottom: number };
+};
+const TIP_GAP = 6;
+const TIP_MARGIN = 8;
 
 /**
  * 시간대별 구간 혼잡도. 줄은 한 방향의 구간(정류장 순서), 칸은 0~23시,
@@ -58,6 +65,32 @@ export default function CongestionChart({
   );
   const [hover, setHover] = useState<Hover | null>(null);
   const hoverRow = hover ? rows.find((r) => r.segment.idx === hover.idx) : undefined;
+  const tipRef = useRef<HTMLDivElement>(null);
+  const [tipPos, setTipPos] = useState<{ left: number; top: number } | null>(null);
+
+  // 말풍선 크기를 잰 뒤 위치를 정한다. 위에 자리가 없으면 칸 아래로, 좌우는 화면 안으로 맞춘다
+  useLayoutEffect(() => {
+    const tip = tipRef.current;
+    if (!hover || !tip) {
+      setTipPos(null);
+      return;
+    }
+    const { width, height } = tip.getBoundingClientRect();
+    const { cell } = hover;
+    const above = cell.top - TIP_GAP - height;
+    const top = above >= TIP_MARGIN ? above : cell.bottom + TIP_GAP;
+    const center = (cell.left + cell.right) / 2 - width / 2;
+    const left = Math.min(Math.max(TIP_MARGIN, center), window.innerWidth - TIP_MARGIN - width);
+    setTipPos({ left, top });
+  }, [hover]);
+
+  // 스크롤하면 칸이 움직이므로 말풍선을 닫는다
+  useEffect(() => {
+    if (!hover) return;
+    const close = () => setHover(null);
+    window.addEventListener('scroll', close, true);
+    return () => window.removeEventListener('scroll', close, true);
+  }, [hover]);
 
   const columns = `minmax(140px, 220px) repeat(24, minmax(14px, 1fr))`;
 
@@ -179,13 +212,12 @@ export default function CongestionChart({
                         background: level !== null ? LEVEL_COLORS[level] : undefined,
                       }}
                       onMouseEnter={(e) => {
-                        const box = e.currentTarget.getBoundingClientRect();
-                        const frame = e.currentTarget.closest('.heatmap')!.getBoundingClientRect();
+                        const { left, top, right, bottom } =
+                          e.currentTarget.getBoundingClientRect();
                         setHover({
                           idx: r.segment.idx,
                           hour: h,
-                          x: box.left - frame.left + box.width / 2,
-                          y: box.top - frame.top,
+                          cell: { left, top, right, bottom },
                         });
                       }}
                       onClick={() => onHourChange(h)}
@@ -205,14 +237,15 @@ export default function CongestionChart({
 
           {hover && hoverRow && (
             <div
+              ref={tipRef}
               className="heatmap-tip"
               role="tooltip"
-              // 오른쪽 끝 칸에서는 말풍선을 왼쪽으로 붙여 차트 밖으로 넘치지 않게 한다
-              style={{
-                left: hover.x,
-                top: hover.y,
-                transform: `translate(${hover.hour >= 18 ? '-100%' : hover.hour <= 3 ? '0' : '-50%'}, calc(-100% - 6px))`,
-              }}
+              // 처음 그릴 때는 크기를 재려고 숨겨 두고, 위치가 정해지면 보인다
+              style={
+                tipPos
+                  ? { left: tipPos.left, top: tipPos.top }
+                  : { left: 0, top: 0, visibility: 'hidden' }
+              }
             >
               <strong>
                 {hoverRow.from.name} → {hoverRow.to.name}
