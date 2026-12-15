@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useMemo } from 'react';
 import {
   CircleMarker,
   MapContainer,
@@ -66,6 +66,11 @@ type Props = {
   onStopClick?: (seq: number) => void;
   // 지도의 빈 곳(정류장·선이 아닌 바탕)을 눌렀을 때. 고른 시작·끝을 비운다
   onBlankClick?: () => void;
+  // 색으로 표시할 값과 상세를 연 구간. 아래 혼잡도 차트와 함께 쓰려고 App이 가진다
+  metric: CongestionMetric;
+  onMetricChange: (metric: CongestionMetric) => void;
+  selectedSegment: number | null;
+  onSelectSegment: (idx: number | null) => void;
 };
 
 export default function MapView({
@@ -78,10 +83,11 @@ export default function MapView({
   selectedStops,
   onStopClick,
   onBlankClick,
+  metric,
+  onMetricChange: setMetric,
+  selectedSegment: selectedIdx,
+  onSelectSegment: setSelectedIdx,
 }: Props) {
-  const [metric, setMetric] = useState<CongestionMetric>('onboard');
-  const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
-
   const def = METRICS[metric];
   const lineWeight = (value: number | null) => {
     const level = levelOf(value, def.thresholds);

@@ -220,3 +220,43 @@ export function formatNumber(value: number | null | undefined, digits = 1): stri
   if (value === null || value === undefined) return '자료 없음';
   return value.toLocaleString('ko-KR', { maximumFractionDigits: digits });
 }
+
+/** 혼잡도 차트 한 줄: 한 구간의 0~23시 값. 운행 기록이 없는 시간은 trips가 0이다. */
+export type HourlyGridRow = {
+  segment: Segment;
+  from: Stop;
+  to: Stop;
+  values: (number | null)[];
+  trips: number[];
+};
+
+/** 한 방향 구간들을 정류장 순서대로, 각 구간의 시간대별 값과 함께 돌려준다 */
+export function hourlyGrid(
+  route: Pick<RouteData, 'stops' | 'segments' | 'hourlySegments'>,
+  dayType: DayType,
+  dir: 'up' | 'down',
+  metric: CongestionMetric,
+): HourlyGridRow[] {
+  const bySeq = new Map(route.stops.map((s) => [s.seq, s]));
+  const rows = new Map<number, HourlyGridRow>();
+  for (const segment of route.segments) {
+    if (segment.dir !== dir) continue;
+    const from = bySeq.get(segment.fromSeq);
+    const to = bySeq.get(segment.toSeq);
+    if (!from || !to) continue;
+    rows.set(segment.idx, {
+      segment,
+      from,
+      to,
+      values: Array.from({ length: 24 }, () => null),
+      trips: Array.from({ length: 24 }, () => 0),
+    });
+  }
+  for (const h of route.hourlySegments) {
+    const row = h.dayType === dayType ? rows.get(h.segmentIdx) : undefined;
+    if (!row) continue;
+    row.values[h.hour] = h[metric];
+    row.trips[h.hour] = h.trips;
+  }
+  return [...rows.values()].sort((a, b) => a.from.seq - b.from.seq);
+}

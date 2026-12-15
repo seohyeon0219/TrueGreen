@@ -5,6 +5,7 @@ import type { RouteData } from './types';
 import {
   METRICS,
   dailySeries,
+  hourlyGrid,
   formatHour,
   hoursFor,
   levelLabel,
@@ -173,5 +174,30 @@ describe('formatHour', () => {
   it('자정을 넘기면 00시로 표시', () => {
     expect(formatHour(8)).toBe('08:00–09:00');
     expect(formatHour(23)).toBe('23:00–00:00');
+  });
+});
+
+describe('hourlyGrid', () => {
+  const data = route as unknown as RouteData;
+
+  it('한 방향 구간만 정류장 순서대로 24시간 값과 함께 돌려준다', () => {
+    const up = hourlyGrid(data, 'weekday', 'up', 'onboard');
+    expect(up.length).toBe(data.segments.filter((s) => s.dir === 'up').length);
+    expect(up.map((r) => r.from.seq)).toEqual([...up.map((r) => r.from.seq)].sort((a, b) => a - b));
+    for (const r of up) {
+      expect(r.values).toHaveLength(24);
+      expect(r.segment.dir).toBe('up');
+    }
+  });
+
+  it('값은 rowsAt과 같고, 운행 기록이 없는 시간은 trips 0·값 null이다', () => {
+    const down = hourlyGrid(data, 'weekday', 'down', 'avgLoad');
+    const at8 = rowsAt(data, 'weekday', 8);
+    for (const r of down) {
+      expect(r.values[8]).toBe(at8.get(r.segment.idx)?.avgLoad ?? null);
+      r.trips.forEach((t, h) => {
+        if (t === 0) expect(r.values[h]).toBeNull();
+      });
+    }
   });
 });

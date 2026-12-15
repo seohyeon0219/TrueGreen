@@ -2,7 +2,7 @@ import route from './data/route.json';
 import assumptions from './data/assumptions.json';
 import { useMemo, useState } from 'react';
 import { simulate } from './lib/simulate';
-import { formatHour } from './lib/congestion';
+import { formatHour, type CongestionMetric } from './lib/congestion';
 import {
   clampHeadway,
   completeRange,
@@ -73,6 +73,15 @@ export default function App() {
       ? '직접 고른 구간'
       : (scope?.label ?? '');
 
+  // 지도 색으로 쓸 값과 상세를 연 구간. 지도와 아래 혼잡도 차트가 함께 쓴다
+  const [metric, setMetric] = useState<CongestionMetric>('onboard');
+  const [selectedSegment, setSelectedSegment] = useState<number | null>(null);
+  const setHour = (hour: number) =>
+    setInput((prev) => updateInput(ROUTE, ASSUMPTIONS, prev, { hour }));
+  const pickedDir = picked
+    ? (ROUTE.segments.find((s) => s.idx === [...activeSegments][0])?.dir ?? null)
+    : null;
+
   // 지도에서 정류장을 누르면 '직접 고르기'로 바뀌고 시작·끝을 차례로 정한다
   const onStopClick = (seq: number) => {
     const next = pickStop(ROUTE, input.stopRange, seq);
@@ -106,13 +115,15 @@ export default function App() {
           route={ROUTE}
           dayType={input.dayType}
           hour={input.hour}
-          onHourChange={(hour) =>
-            setInput((prev) => updateInput(ROUTE, ASSUMPTIONS, prev, { hour }))
-          }
+          onHourChange={setHour}
           activeSegments={activeSegments}
           highlightSegments={picked ? activeSegments : undefined}
           selectedStops={input.stopRange}
           onStopClick={onStopClick}
+          metric={metric}
+          onMetricChange={setMetric}
+          selectedSegment={selectedSegment}
+          onSelectSegment={setSelectedSegment}
           onBlankClick={() => {
             if (
               !input.stopRange ||
@@ -124,7 +135,17 @@ export default function App() {
             );
           }}
         />
-        <CongestionChart />
+        <CongestionChart
+          route={ROUTE}
+          dayType={input.dayType}
+          hour={input.hour}
+          onHourChange={setHour}
+          metric={metric}
+          selectedSegment={selectedSegment}
+          onSelectSegment={setSelectedSegment}
+          highlightSegments={picked ? activeSegments : undefined}
+          pickedDir={pickedDir}
+        />
       </main>
 
       {/* 오른쪽: 결과 */}
