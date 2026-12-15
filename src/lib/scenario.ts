@@ -22,6 +22,9 @@ export type ScenarioInput = {
   // 끝을 아직 고르지 않았으면 계산하지 않는다
   stopRange: StopPick | null;
   newHeadwayMin: number;
+  // 목표 배차가 "지금 배차"(슬라이더 오른쪽 끝)에 맞춰져 있는지. 끝 정류장을 고르기 전처럼
+  // 지금 배차를 알 수 없는 동안에도 사용자의 선택을 기억하려고 따로 둔다. 없으면 값으로 판단한다.
+  headwayIsCurrent?: boolean;
   shiftRatio: number;
 };
 
@@ -181,8 +184,9 @@ export function clampHeadway(value: number, range: HeadwayRange): number {
 
 /**
  * 입력을 바꾼 뒤의 시나리오. 요일·시간·구간이 바뀌면 배차 슬라이더 범위가 바뀌므로
- * 목표 배차를 다시 맞춘다. 바꾸기 전에 "지금 배차"(상한)에 있었다면 새 구간의 지금 배차로,
- * 사용자가 줄여 둔 값이면 그 값을 새 범위 안에서 유지한다.
+ * 목표 배차를 다시 맞춘다. "지금 배차"에 있었다면 새 구간의 지금 배차로 따라가고,
+ * 사용자가 줄여 둔 값이면 그 값을 새 범위 안으로만 맞춘다.
+ * 끝 정류장을 고르기 전처럼 범위를 알 수 없을 때는 값을 건드리지 않는다.
  */
 export function updateInput(
   route: RouteLike,
@@ -191,24 +195,25 @@ export function updateInput(
   patch: Partial<ScenarioInput>,
 ): ScenarioInput {
   const next = { ...prev, ...patch };
+  const after = headwayRange(
+    a,
+    currentHeadways(route, next.dayType, next.hour, next.scopeId, next.stopRange),
+  );
   if ('newHeadwayMin' in patch) {
-    const range = headwayRange(
-      a,
-      currentHeadways(route, next.dayType, next.hour, next.scopeId, next.stopRange),
-    );
-    return { ...next, newHeadwayMin: clampHeadway(next.newHeadwayMin, range) };
+    const newHeadwayMin = clampHeadway(next.newHeadwayMin, after);
+    return { ...next, newHeadwayMin, headwayIsCurrent: newHeadwayMin === after.max };
   }
   const before = headwayRange(
     a,
     currentHeadways(route, prev.dayType, prev.hour, prev.scopeId, prev.stopRange),
   );
-  const after = headwayRange(
-    a,
-    currentHeadways(route, next.dayType, next.hour, next.scopeId, next.stopRange),
-  );
-  const wasCurrent = before.max === null || prev.newHeadwayMin === before.max;
-  const target = wasCurrent ? (after.max ?? after.min) : next.newHeadwayMin;
-  return { ...next, newHeadwayMin: clampHeadway(target, after) };
+  const wasCurrent =
+    before.max !== null
+      ? (prev.headwayIsCurrent ?? prev.newHeadwayMin === before.max)
+      : (prev.headwayIsCurrent ?? true);
+  if (after.max === null) return { ...next, headwayIsCurrent: wasCurrent };
+  const target = wasCurrent ? after.max : next.newHeadwayMin;
+  return { ...next, newHeadwayMin: clampHeadway(target, after), headwayIsCurrent: wasCurrent };
 }
 
 export function toScenario(input: ScenarioInput): Scenario {

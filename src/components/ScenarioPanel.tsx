@@ -148,6 +148,7 @@ export default function ScenarioPanel({ route, assumptions, value, onChange }: P
               min={range.min}
               max={range.max}
               step={0.1}
+              alignEnd
               value={value.newHeadwayMin}
               onChange={(m) => set({ newHeadwayMin: m })}
               ariaLabel="목표 배차 간격"
@@ -329,6 +330,9 @@ type SliderProps = {
   band?: { from: number; to: number };
   marker?: number;
   ticks?: { at: number; label: string }[];
+  // 눈금을 오른쪽 끝(max)에서부터 세어, 끝까지 밀면 max와 정확히 같아지게 한다.
+  // max가 step 단위로 딱 떨어지지 않을 때(예: 10.43분) 쓴다.
+  alignEnd?: boolean;
 };
 
 function Slider({
@@ -342,8 +346,16 @@ function Slider({
   band,
   marker,
   ticks,
+  alignEnd,
 }: SliderProps) {
   const pos = (v: number) => `${((v - min) / (max - min || 1)) * 100}%`;
+  // alignEnd: 기본 슬라이더는 min에서 step씩 세므로 max가 눈금에 없으면 끝에 닿지 않는다.
+  // 0..n 칸으로 바꿔 n칸째를 max에 두고, 0칸째는 min으로 맞춘다.
+  const n = Math.max(1, Math.ceil((max - min) / step - 1e-9));
+  const toIndex = (v: number) =>
+    v <= min ? 0 : Math.min(n, Math.max(0, n - Math.round((max - v) / step)));
+  const fromIndex = (i: number) => (i >= n ? max : Math.max(min, max - (n - i) * step));
+  const fill = alignEnd ? `${(toIndex(value) / n) * 100}%` : pos(value);
   return (
     <div className="slider">
       <div className="slider-track" aria-hidden>
@@ -353,16 +365,19 @@ function Slider({
             style={{ left: pos(band.from), width: `calc(${pos(band.to)} - ${pos(band.from)})` }}
           />
         )}
-        <span className="slider-fill" style={{ width: pos(value) }} />
+        <span className="slider-fill" style={{ width: fill }} />
         {marker !== undefined && <span className="slider-marker" style={{ left: pos(marker) }} />}
       </div>
       <input
         type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
+        min={alignEnd ? 0 : min}
+        max={alignEnd ? n : max}
+        step={alignEnd ? 1 : step}
+        value={alignEnd ? toIndex(value) : value}
+        onChange={(e) => {
+          const v = Number(e.target.value);
+          onChange(alignEnd ? fromIndex(v) : v);
+        }}
         aria-label={ariaLabel}
         aria-valuetext={valueText}
       />

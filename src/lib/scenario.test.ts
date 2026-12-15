@@ -195,6 +195,38 @@ describe('updateInput', () => {
     expect(next.newHeadwayMin).toBe(current(next));
   });
 
+  it('줄여 둔 값은 시작·끝 정류장을 새로 골라도 유지된다', () => {
+    const base = updateInput(
+      data,
+      a,
+      { ...start, newHeadwayMin: current(start)! },
+      {
+        newHeadwayMin: 9,
+      },
+    );
+    const half = updateInput(data, a, base, { stopRange: { fromSeq: 7, toSeq: null } });
+    expect(half.newHeadwayMin).toBe(9);
+    const full = updateInput(data, a, half, { stopRange: { fromSeq: 7, toSeq: 9 } });
+    expect(full.newHeadwayMin).toBe(Math.min(9, current(full)!));
+    const again = updateInput(data, a, full, { stopRange: { fromSeq: 4, toSeq: null } });
+    const other = updateInput(data, a, again, { stopRange: { fromSeq: 4, toSeq: 8 } });
+    expect(other.newHeadwayMin).toBe(Math.min(9, current(other)!));
+  });
+
+  it('지금 배차에 맞춰 둔 값은 시작만 고른 동안에도 기억했다가 새 구간의 지금 배차로 간다', () => {
+    const base = updateInput(
+      data,
+      a,
+      { ...start, newHeadwayMin: 9 },
+      {
+        newHeadwayMin: current(start)!,
+      },
+    );
+    const half = updateInput(data, a, base, { stopRange: { fromSeq: 4, toSeq: null } });
+    const full = updateInput(data, a, half, { stopRange: { fromSeq: 4, toSeq: 8 } });
+    expect(full.newHeadwayMin).toBe(current(full));
+  });
+
   it('줄여 둔 값은 새 범위 안에서 그대로 둔다', () => {
     const base = { ...start, newHeadwayMin: 9 };
     const next = updateInput(data, a, base, { hour: 9 });
