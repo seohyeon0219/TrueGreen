@@ -112,6 +112,7 @@ export default function App() {
           hour={input.hour}
           onHourChange={(hour) => setInput((prev) => ({ ...prev, hour }))}
           activeSegments={activeSegments}
+          highlightSegments={picked ? activeSegments : undefined}
           selectedStops={input.stopRange}
           onStopClick={onStopClick}
         />

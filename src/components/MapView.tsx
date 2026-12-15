@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState } from 'react';
-import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip } from 'react-leaflet';
+import { CircleMarker, MapContainer, Pane, Polyline, TileLayer, Tooltip } from 'react-leaflet';
 import type { LatLngBoundsExpression } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { DayType, RouteData } from '../lib/types';
@@ -31,6 +31,9 @@ const TILE_ATTRIBUTION =
   import.meta.env.VITE_TILE_ATTRIBUTION ||
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
+// TrueGreen 강조색 (styles.css --green과 같은 값)
+const SELECT_COLOR = '#1d6b47';
+
 const DAY_LABEL: Record<DayType, string> = { weekday: '평일', holiday: '휴일' };
 const DIR_LABEL = { up: '상행', down: '하행' } as const;
 
@@ -41,6 +44,8 @@ type Props = {
   onHourChange: (hour: number) => void;
   // 시나리오에서 고른 적용 구간. 나머지 구간은 흐리게 그린다
   activeSegments?: ReadonlySet<number>;
+  // 직접 고른 시작~끝 사이 구간. 초록 테두리로 강조한다
+  highlightSegments?: ReadonlySet<number>;
   // 직접 고른 시작·끝 정류장과, 정류장을 눌렀을 때 부를 함수
   selectedStops?: { fromSeq: number | null; toSeq: number | null } | null;
   onStopClick?: (seq: number) => void;
@@ -52,6 +57,7 @@ export default function MapView({
   hour,
   onHourChange,
   activeSegments,
+  highlightSegments,
   selectedStops,
   onStopClick,
 }: Props) {
@@ -106,6 +112,21 @@ export default function MapView({
         >
           <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} className="base-tiles" />
 
+          {/* 고른 구간: 혼잡도 색 선 아래에 초록 테두리를 깐다.
+              나중에 추가돼도 선 위로 올라오지 않게 기본 선 층(400)보다 낮은 층에 둔다 */}
+          <Pane name="range-highlight" style={{ zIndex: 390 }}>
+            {geometries
+              .filter(({ segment }) => highlightSegments?.has(segment.idx))
+              .map(({ segment, line }) => (
+                <Polyline
+                  key={`hl-${segment.idx}`}
+                  positions={line}
+                  interactive={false}
+                  pathOptions={{ color: SELECT_COLOR, weight: 14, opacity: 0.85, lineCap: 'round' }}
+                />
+              ))}
+          </Pane>
+
           {geometries.map(({ segment, from, to, line }) => {
             const row = rows.get(segment.idx);
             const value = row ? row[metric] : null;
@@ -120,11 +141,12 @@ export default function MapView({
                   positions={line}
                   interactive={false}
                   pathOptions={{
-                    color,
+                    // 누른 구간은 초록으로 바꿔 혼잡도 파란색과 구분한다
+                    color: isSelected ? SELECT_COLOR : color,
                     weight: isSelected ? weight + 4 : weight,
-                    opacity: inScope ? 1 : 0.3,
+                    opacity: isSelected || inScope ? 1 : 0.3,
                     lineCap: 'round',
-                    dashArray: level === null ? '2 8' : undefined,
+                    dashArray: level === null && !isSelected ? '2 8' : undefined,
                   }}
                 />
                 {/* 보이는 선은 4~8px로 얇아서 누르기 어렵다. 투명한 굵은 선을 겹쳐 누르는 범위를 넓힌다 */}
@@ -162,7 +184,7 @@ export default function MapView({
                 pathOptions={{
                   color: '#24302b',
                   weight: end ? 2.5 : 1.5,
-                  fillColor: end ? '#1d6b47' : '#ffffff',
+                  fillColor: end ? SELECT_COLOR : '#ffffff',
                   fillOpacity: 1,
                 }}
                 eventHandlers={onStopClick ? { click: () => onStopClick(s.seq) } : undefined}
