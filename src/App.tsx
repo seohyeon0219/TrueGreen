@@ -5,6 +5,7 @@ import { simulate } from './lib/simulate';
 import { formatHour } from './lib/congestion';
 import {
   clampHeadway,
+  completeRange,
   currentHeadways,
   headwayRange,
   pickStop,
@@ -13,11 +14,11 @@ import {
   toScenario,
   type ScenarioInput,
 } from './lib/scenario';
-import type { Assumptions, Result, RouteData, SimulationRoute } from './lib/types';
+import type { Assumptions, RouteData, SimulationRoute } from './lib/types';
 import MapView from './components/MapView';
 import CongestionChart from './components/CongestionChart';
 import ScenarioPanel from './components/ScenarioPanel';
-import ResultCard from './components/ResultCard';
+import ResultCard, { type Outcome } from './components/ResultCard';
 import BreakEvenChart from './components/BreakEvenChart';
 import AssumptionPanel from './components/AssumptionPanel';
 
@@ -42,7 +43,16 @@ function initialInput(): ScenarioInput {
 export default function App() {
   const [input, setInput] = useState<ScenarioInput>(initialInput);
 
-  const outcome = useMemo((): { result: Result } | { error: string } => {
+  const outcome = useMemo((): Outcome => {
+    // 직접 고르기에서 끝 정류장을 아직 고르지 않았으면 계산하지 않는다
+    if (input.stopRange && !completeRange(input.stopRange)) {
+      return {
+        notice:
+          input.stopRange.fromSeq === null
+            ? '시작 정류장과 끝 정류장을 고르면 계산해요.'
+            : '끝 정류장을 고르면 계산해요.',
+      };
+    }
     try {
       return { result: simulate(route as SimulationRoute, ASSUMPTIONS, toScenario(input)) };
     } catch (e) {
@@ -50,16 +60,18 @@ export default function App() {
     }
   }, [input]);
 
-  const [pickingEnd, setPickingEnd] = useState(false);
   const scope = ROUTE.scopes.find((s) => s.id === input.scopeId);
   const activeSegments = useMemo(
     () => new Set(selectedSegments(ROUTE, input.scopeId, input.stopRange).map((s) => s.idx)),
     [input.scopeId, input.stopRange],
   );
   const stopName = (seq: number) => ROUTE.stops.find((s) => s.seq === seq)?.name ?? '';
-  const areaLabel = input.stopRange
-    ? `${stopName(input.stopRange.fromSeq)} → ${stopName(input.stopRange.toSeq)}`
-    : (scope?.label ?? '');
+  const picked = completeRange(input.stopRange);
+  const areaLabel = picked
+    ? `${stopName(picked.fromSeq)} → ${stopName(picked.toSeq)}`
+    : input.stopRange
+      ? '직접 고른 구간'
+      : (scope?.label ?? '');
 
   // 지도에서 정류장을 누르면 '직접 고르기'로 바뀌고 시작·끝을 차례로 정한다
   const onStopClick = (seq: number) => {
@@ -67,12 +79,15 @@ export default function App() {
     const sameSpot = ROUTE.stops
       .filter((s) => s.lat === at.lat && s.lng === at.lng)
       .map((s) => s.seq);
-    const picked = pickStop(ROUTE, input.stopRange, input.stopRange ? pickingEnd : false, sameSpot);
-    if (!picked) return;
-    setPickingEnd(picked.pickingEnd);
-    setInput((prev) => updateInput(ROUTE, ASSUMPTIONS, prev, { stopRange: picked.range }));
+    const next = pickStop(ROUTE, input.stopRange, sameSpot);
+    if (!next) return;
+    setInput((prev) => updateInput(ROUTE, ASSUMPTIONS, prev, { stopRange: next }));
   };
-  const caption = `${input.dayType === 'weekday' ? '평일' : '휴일'} ${formatHour(input.hour)}, 목표 배차 ${input.newHeadwayMin.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}분, 전환율 ${Math.round(input.shiftRatio * 100)}%, 해당 요일 1일 기준`;
+  const when = `${input.dayType === 'weekday' ? '평일' : '휴일'} ${formatHour(input.hour)}`;
+  const caption =
+    'notice' in outcome
+      ? `${when}, 해당 요일 1일 기준`
+      : `${when}, 목표 배차 ${input.newHeadwayMin.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}분, 전환율 ${Math.round(input.shiftRatio * 100)}%, 해당 요일 1일 기준`;
 
   return (
     <div className="app">

@@ -4,12 +4,23 @@ import type { Assumptions, DayType, RouteData, Scenario } from './types';
 
 export type StopRange = { fromSeq: number; toSeq: number };
 
+// 직접 고르는 중인 구간. 시작만 고른 상태에서는 toSeq가 null이다
+export type StopPick = { fromSeq: number | null; toSeq: number | null };
+
+/** 시작과 끝을 모두 고른 경우에만 구간 범위를 돌려준다 */
+export function completeRange(pick: StopPick | null): StopRange | null {
+  return pick && pick.fromSeq !== null && pick.toSeq !== null
+    ? { fromSeq: pick.fromSeq, toSeq: pick.toSeq }
+    : null;
+}
+
 export type ScenarioInput = {
   dayType: DayType;
   hour: number;
   scopeId: string;
-  // 직접 고른 시작·끝 정류장. 있으면 scopeId 대신 이 범위 한 방향만 증편한다
-  stopRange: StopRange | null;
+  // 직접 고른 시작·끝 정류장. 있으면 scopeId 대신 이 범위 한 방향만 증편한다.
+  // 끝을 아직 고르지 않았으면 계산하지 않는다
+  stopRange: StopPick | null;
   newHeadwayMin: number;
   shiftRatio: number;
 };
@@ -48,43 +59,49 @@ export function directionStops(route: Pick<RouteData, 'segments'>, dir: 'up' | '
 }
 
 /**
- * 지도에서 정류장을 눌렀을 때 다음 구간 범위.
- * 시작을 고른 뒤 같은 방향 뒤쪽 정류장을 누르면 끝으로, 아니면 새 시작으로 본다.
- * 시작만 고른 상태에서는 바로 다음 정류장까지를 임시 끝으로 둔다.
+ * 지도에서 정류장을 눌렀을 때 다음 선택 상태.
+ * 시작만 고른 상태에서 같은 방향 뒤쪽 정류장을 누르면 끝이 되고,
+ * 그 밖에는 누른 정류장이 새 시작이 된다(끝은 비워 둔다).
  * 같은 자리에 정류장이 여럿이면(기점=종점처럼) seqs에 모두 넘겨 쓸 수 있는 쪽을 고른다.
  */
 export function pickStop(
   route: Pick<RouteData, 'segments'>,
-  current: StopRange | null,
-  pickingEnd: boolean,
+  current: StopPick | null,
   seqs: number | number[],
-): { range: StopRange; pickingEnd: boolean } | null {
+): StopPick | null {
   const candidates = Array.isArray(seqs) ? seqs : [seqs];
-  if (pickingEnd && current) {
+  if (current && current.fromSeq !== null && current.toSeq === null) {
     for (const seq of candidates) {
       const end = { fromSeq: current.fromSeq, toSeq: seq };
-      if (rangeSegments(route, end)) return { range: end, pickingEnd: false };
+      if (rangeSegments(route, end)) return end;
     }
   }
   // 경계 정류장(상행 끝 = 하행 시작)은 하행 시작으로 쓸 수 있게 한다
   for (const seq of candidates) {
-    for (const dir of ['up', 'down'] as const) {
-      const stops = directionStops(route, dir);
-      const i = stops.indexOf(seq);
-      if (i >= 0 && i < stops.length - 1)
-        return { range: { fromSeq: seq, toSeq: stops[i + 1] }, pickingEnd: true };
-    }
+    if (canStart(route, seq)) return { fromSeq: seq, toSeq: null };
   }
   return null; // 마지막 정류장은 시작으로 쓸 수 없다
+}
+
+/** 그 정류장에서 같은 방향으로 더 갈 수 있는지 */
+export function canStart(route: Pick<RouteData, 'segments'>, seq: number): boolean {
+  return (['up', 'down'] as const).some((dir) => {
+    const stops = directionStops(route, dir);
+    const i = stops.indexOf(seq);
+    return i >= 0 && i < stops.length - 1;
+  });
 }
 
 /** 시나리오에서 증편 대상이 되는 구간 */
 export function selectedSegments(
   route: Pick<RouteData, 'segments' | 'scopes'>,
   scopeId: string,
-  stopRange: StopRange | null = null,
+  stopRange: StopPick | null = null,
 ) {
-  if (stopRange) return rangeSegments(route, stopRange) ?? [];
+  if (stopRange) {
+    const range = completeRange(stopRange);
+    return range ? (rangeSegments(route, range) ?? []) : [];
+  }
   const scope = route.scopes.find((s) => s.id === scopeId);
   return scope ? route.segments.filter((s) => scope.segmentIdx.includes(s.idx)) : [];
 }
@@ -98,7 +115,7 @@ export function currentHeadways(
   dayType: DayType,
   hour: number,
   scopeId: string,
-  stopRange: StopRange | null = null,
+  stopRange: StopPick | null = null,
 ): DirectionHeadway[] {
   const selected = selectedSegments(route, scopeId, stopRange);
   return (['up', 'down'] as const)
@@ -180,6 +197,6 @@ export function toScenario(input: ScenarioInput): Scenario {
     scopeId: input.scopeId,
     newHeadwayMin: input.newHeadwayMin,
     overrides: { shiftRatio: input.shiftRatio },
-    ...(input.stopRange ? { stopRange: input.stopRange } : {}),
+    ...(completeRange(input.stopRange) ? { stopRange: completeRange(input.stopRange)! } : {}),
   };
 }

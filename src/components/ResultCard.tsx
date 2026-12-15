@@ -6,10 +6,12 @@ function display(value: number | null, unit: string) {
     : `${value.toLocaleString('ko-KR', { maximumFractionDigits: 2 })}${unit}`;
 }
 
+export type Outcome = { result: Result } | { error: string } | { notice: string };
+
 type Props = {
   title: string;
   caption: string;
-  outcome: { result: Result } | { error: string };
+  outcome: Outcome;
 };
 
 export default function ResultCard({ title, caption, outcome }: Props) {
@@ -17,7 +19,11 @@ export default function ResultCard({ title, caption, outcome }: Props) {
     <section aria-live="polite">
       <h2>{title}</h2>
       <p>{caption}</p>
-      {'error' in outcome ? (
+      {'notice' in outcome ? (
+        <p className="result-notice" role="status">
+          {outcome.notice}
+        </p>
+      ) : 'error' in outcome ? (
         <p className="result-error" role="alert">
           {outcome.error}
         </p>

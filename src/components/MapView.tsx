@@ -42,7 +42,7 @@ type Props = {
   // 시나리오에서 고른 적용 구간. 나머지 구간은 흐리게 그린다
   activeSegments?: ReadonlySet<number>;
   // 직접 고른 시작·끝 정류장과, 정류장을 눌렀을 때 부를 함수
-  selectedStops?: { fromSeq: number; toSeq: number } | null;
+  selectedStops?: { fromSeq: number | null; toSeq: number | null } | null;
   onStopClick?: (seq: number) => void;
 };
 

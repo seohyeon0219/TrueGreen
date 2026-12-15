@@ -698,6 +698,18 @@ button {
   margin-left: auto;
 }
 
+.result-notice {
+  padding: 10px 12px;
+  border-left: 3px solid var(--green);
+  background: var(--green-tint);
+  color: var(--ink) !important;
+}
+
+.stop-select select:disabled {
+  color: var(--ink-2);
+  background: var(--page);
+}
+
 .result-error {
   padding: 10px 12px;
   border-left: 3px solid #b3261e;

@@ -1,12 +1,14 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Assumptions, DayType, RouteData } from '../lib/types';
 import { formatHour } from '../lib/congestion';
 import {
   currentHeadways,
   directionStops,
   headwayRange,
+  completeRange,
   updateInput,
   type ScenarioInput,
+  type StopPick,
 } from '../lib/scenario';
 
 const DAY_LABEL: Record<DayType, string> = { weekday: '평일', holiday: '휴일' };
@@ -77,9 +79,7 @@ export default function ScenarioPanel({ route, assumptions, value, onChange }: P
             type="button"
             aria-pressed={value.stopRange !== null}
             onClick={() => {
-              if (value.stopRange) return;
-              const up = directionStops(route, 'up');
-              set({ stopRange: { fromSeq: up[0], toSeq: up[up.length - 1] } });
+              if (!value.stopRange) set({ stopRange: { fromSeq: null, toSeq: null } });
             }}
           >
             직접 고르기
@@ -88,7 +88,7 @@ export default function ScenarioPanel({ route, assumptions, value, onChange }: P
         {value.stopRange ? (
           <StopRangePicker
             route={route}
-            range={value.stopRange}
+            pick={value.stopRange}
             onChange={(stopRange) => set({ stopRange })}
           />
         ) : (
@@ -131,7 +131,9 @@ export default function ScenarioPanel({ route, assumptions, value, onChange }: P
             : undefined
         }
       >
-        {range.max === null ? (
+        {value.stopRange && !completeRange(value.stopRange) ? (
+          <Hint>시작과 끝 정류장을 고르면 그 구간의 지금 배차에서 시작해요.</Hint>
+        ) : range.max === null ? (
           <Hint>운행 기록이 없는 시간이라 배차를 바꿔 볼 수 없어요.</Hint>
         ) : range.locked ? (
           <Hint>
@@ -199,44 +201,52 @@ export default function ScenarioPanel({ route, assumptions, value, onChange }: P
 
 function StopRangePicker({
   route,
-  range,
+  pick,
   onChange,
 }: {
   route: RouteData;
-  range: { fromSeq: number; toSeq: number };
-  onChange: (range: { fromSeq: number; toSeq: number }) => void;
+  pick: StopPick;
+  onChange: (pick: StopPick) => void;
 }) {
-  const bySeq = new Map(route.stops.map((s) => [s.seq, s.name]));
-  const dir = directionStops(route, 'up').slice(0, -1).includes(range.fromSeq) ? 'up' : 'down';
+  const upStops = directionStops(route, 'up');
+  const pickedDir =
+    pick.fromSeq === null ? null : upStops.slice(0, -1).includes(pick.fromSeq) ? 'up' : 'down';
+  const [chosenDir, setChosenDir] = useState<'up' | 'down'>(pickedDir ?? 'up');
+  const dir = pickedDir ?? chosenDir;
   const stops = directionStops(route, dir);
-  const startIdx = stops.indexOf(range.fromSeq);
+  const bySeq = new Map(route.stops.map((s) => [s.seq, s.name]));
   const hasTurnaround = (seq: number) =>
     route.turnarounds.some((t) => t.upStopSeq === seq || t.downStopSeq === seq);
 
-  const setDir = (d: 'up' | 'down') => {
-    const list = directionStops(route, d);
-    onChange({ fromSeq: list[0], toSeq: list[list.length - 1] });
-  };
-  const setStart = (seq: number) => {
-    const list = stops.slice(stops.indexOf(seq) + 1);
-    onChange({
-      fromSeq: seq,
-      toSeq: list.includes(range.toSeq) ? range.toSeq : list[list.length - 1],
-    });
-  };
+  const endChoices = pick.fromSeq === null ? [] : stops.slice(stops.indexOf(pick.fromSeq) + 1);
+  const range = completeRange(pick);
 
   return (
     <div className="stop-range">
       <div className="segmented" role="group" aria-label="운행 방향">
         {(['up', 'down'] as const).map((d) => (
-          <button key={d} type="button" aria-pressed={dir === d} onClick={() => setDir(d)}>
+          <button
+            key={d}
+            type="button"
+            aria-pressed={dir === d}
+            onClick={() => {
+              setChosenDir(d);
+              if (d !== dir) onChange({ fromSeq: null, toSeq: null });
+            }}
+          >
             {DIR_LABEL[d]}
           </button>
         ))}
       </div>
       <label className="stop-select">
         <span>시작</span>
-        <select value={range.fromSeq} onChange={(e) => setStart(Number(e.target.value))}>
+        <select
+          value={pick.fromSeq ?? ''}
+          onChange={(e) => onChange({ fromSeq: Number(e.target.value), toSeq: null })}
+        >
+          <option value="" disabled>
+            시작 정류장 선택
+          </option>
           {stops.slice(0, -1).map((seq) => (
             <option key={seq} value={seq}>
               {bySeq.get(seq)}
@@ -247,10 +257,14 @@ function StopRangePicker({
       <label className="stop-select">
         <span>끝</span>
         <select
-          value={range.toSeq}
-          onChange={(e) => onChange({ fromSeq: range.fromSeq, toSeq: Number(e.target.value) })}
+          value={pick.toSeq ?? ''}
+          disabled={pick.fromSeq === null}
+          onChange={(e) => onChange({ fromSeq: pick.fromSeq, toSeq: Number(e.target.value) })}
         >
-          {stops.slice(startIdx + 1).map((seq) => (
+          <option value="" disabled>
+            {pick.fromSeq === null ? '시작을 먼저 골라 주세요' : '끝 정류장 선택'}
+          </option>
+          {endChoices.map((seq) => (
             <option key={seq} value={seq}>
               {bySeq.get(seq)}
             </option>
@@ -258,9 +272,13 @@ function StopRangePicker({
         </select>
       </label>
       <Hint>
-        지도에서 정류장을 눌러도 돼요. 처음 누른 곳이 시작, 다음에 누른 곳이 끝이에요. 고른 방향만
-        승객을 태우고, 돌아오는 길은 빈 차로 계산해요.
-        {(!hasTurnaround(range.fromSeq) || !hasTurnaround(range.toSeq)) &&
+        {pick.fromSeq === null
+          ? '시작 정류장을 고르거나 지도에서 정류장을 눌러 주세요.'
+          : pick.toSeq === null
+            ? '끝 정류장을 고르거나 지도에서 눌러 주세요. 시작보다 뒤쪽, 같은 방향 정류장만 고를 수 있어요.'
+            : '고른 방향만 승객을 태우고, 돌아오는 길은 빈 차로 계산해요. 지도에서 정류장을 다시 누르면 새 시작이 돼요.'}
+        {range &&
+          (!hasTurnaround(range.fromSeq) || !hasTurnaround(range.toSeq)) &&
           ' 양 끝 중 회차 거리 자료가 없는 정류장이 있어 추가 버스 거리와 탄소는 미산출로 나와요.'}
       </Hint>
     </div>
