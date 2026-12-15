@@ -42,3 +42,9 @@
 701번의 실제 연료, 이에 맞는 버스 계수, 비교 승용차 계수와 속도별 계수를 적용할 시간대가 남아 있다. 부분 구간에 속도 의존 계수를 쓰려면 양 끝 회차 시의 속도 근거도 필요하다. 근거가 없는 값은 `null`로 유지한다. 필요한 값이 있는 단계는 독립적으로 계산한다.
 
 PR #7에는 방향별 회차 거리 16개가 들어 있다. PR의 [노선 생성 스크립트](https://github.com/seohyeon0219/TrueGreen/blob/89fd3cb2e402246bedcd24cceb1b238c6efce992/scripts/build_route.py)는 아직 이 자료를 읽지 않는다. 데이터 담당 후속 작업은 같은 원자료로 노선 파일을 다시 생성해도 회차 거리와 측정 출처가 보존되도록 연결하는 것이다.
+
+## 배포 (Vercel)
+
+`main`에 머지하면 Vercel이 자동으로 배포하고, PR마다 미리보기 링크를 만든다. 설정은 [vercel.json](vercel.json)에 있다(Vite, `npm run build`, 출력 `dist`, Node 22). 새로고침해도 404가 나지 않도록 모든 경로를 `index.html`로 돌린다.
+
+지도 타일은 기본으로 OpenStreetMap을 쓴다. 다른 타일을 쓰려면 Vercel 프로젝트의 Environment Variables에 `VITE_TILE_URL`, `VITE_TILE_ATTRIBUTION`을 넣고 다시 배포한다. `VITE_` 값은 빌드할 때 코드에 들어가므로 비밀키를 넣지 않는다.
