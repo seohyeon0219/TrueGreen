@@ -120,21 +120,18 @@ export default function MapView({
               테두리는 각 선과 같은 경로·같은 평행 이동을 쓰고, 선 굵기보다 조금만 굵게 그린다. */}
           <Pane name="range-highlight" style={{ zIndex: 390 }}>
             {geometries
-              .filter(
-                ({ segment }) => highlightSegments?.has(segment.idx) || segment.idx === selectedIdx,
-              )
+              .filter(({ segment }) => segment.idx === selectedIdx)
               .map(({ segment, line }) => {
-                const isSelected = segment.idx === selectedIdx;
                 const base = lineWeight(rows.get(segment.idx)?.[metric] ?? null);
                 return (
                   <Polyline
-                    key={`hl-${segment.idx}-${isSelected}`}
+                    key={`hl-${segment.idx}`}
                     positions={line}
                     interactive={false}
                     pathOptions={{
-                      // 누른 구간은 흰 테두리로 옆 선과 떼어 놓고, 고른 범위는 초록 테두리
-                      color: isSelected ? '#ffffff' : SELECT_COLOR,
-                      weight: base + (isSelected ? 6 : 5),
+                      // 누른 구간은 흰 테두리로 옆 선과 떼어 놓는다
+                      color: '#ffffff',
+                      weight: base + 6,
                       opacity: 1,
                       lineCap: 'round',
                       lineJoin: 'round',
@@ -149,6 +146,7 @@ export default function MapView({
             const value = row ? row[metric] : null;
             const level = levelOf(value, def.thresholds);
             const isSelected = segment.idx === selectedIdx;
+            const isPicked = isSelected || !!highlightSegments?.has(segment.idx);
             const color = level === null ? NO_DATA_COLOR : LEVEL_COLORS[level];
             const inScope = !activeSegments || activeSegments.has(segment.idx);
             const weight = level === null ? 4 : LEVEL_WEIGHTS[level];
@@ -158,13 +156,13 @@ export default function MapView({
                   positions={line}
                   interactive={false}
                   pathOptions={{
-                    // 누른 구간은 초록으로 바꿔 혼잡도 파란색과 구분한다
-                    color: isSelected ? SELECT_COLOR : color,
-                    weight: isSelected ? weight + 1 : weight,
+                    // 고른 구간과 누른 구간은 선 자체를 초록으로 칠해 혼잡도 파란색과 구분한다
+                    color: isPicked ? SELECT_COLOR : color,
+                    weight: isPicked ? weight + 1 : weight,
                     opacity: isSelected || inScope ? 1 : 0.3,
                     lineCap: 'round',
                     lineJoin: 'round',
-                    dashArray: level === null && !isSelected ? '2 8' : undefined,
+                    dashArray: level === null && !isPicked ? '2 8' : undefined,
                   }}
                 />
                 {/* 보이는 선은 4~8px로 얇아서 누르기 어렵다. 투명한 굵은 선을 겹쳐 누르는 범위를 넓힌다 */}
