@@ -3,6 +3,7 @@ import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip } from 'react-
 import type { LatLngBoundsExpression } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { DayType, RouteData } from '../lib/types';
+import routeShape from '../data/route-shape.json';
 import {
   LEVEL_COLORS,
   LEVEL_WEIGHTS,
@@ -18,7 +19,10 @@ import {
   segmentGeometries,
   type CongestionMetric,
   type MetricDef,
+  type RouteShape,
 } from '../lib/congestion';
+
+const ROAD_SHAPE = routeShape as RouteShape;
 
 // 기본값: OpenStreetMap 표준 타일 (무료, 저작자 표시 필수, 대량·오프라인 다운로드 금지)
 // https://operations.osmfoundation.org/policies/tiles/
@@ -43,7 +47,7 @@ export default function MapView({ route, defaultDayType = 'weekday', defaultHour
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
 
   const def = METRICS[metric];
-  const geometries = useMemo(() => segmentGeometries(route), [route]);
+  const geometries = useMemo(() => segmentGeometries(route, ROAD_SHAPE), [route]);
   const hours = useMemo(() => hoursFor(route, dayType), [route, dayType]);
   const rows = useMemo(() => rowsAt(route, dayType, hour), [route, dayType, hour]);
   const hasHour = hours.includes(hour);
@@ -222,8 +226,9 @@ export default function MapView({ route, defaultDayType = 'weekday', defaultHour
       </details>
 
       <p className="map-source">
-        자료: {route.meta.sources.hourly}. 구간은 정류장 사이를 직선으로 이은 것으로 실제 도로
-        경로와 다릅니다.
+        자료: {route.meta.sources.hourly}. 노선 경로: 정류장 사이를 OSRM 도로 길찾기로 이은 것으로(
+        {ROAD_SHAPE.meta.generatedAt} 생성), 실제 버스 경로와 일부 다를 수 있습니다. 가정역 회차
+        구간은 직선으로 표시합니다. 도로 데이터 © OpenStreetMap contributors.
       </p>
     </section>
   );

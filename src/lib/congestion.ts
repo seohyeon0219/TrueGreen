@@ -121,14 +121,75 @@ export type SegmentGeometry = {
   line: LatLng[];
 };
 
-export function segmentGeometries(route: Pick<RouteData, 'stops' | 'segments'>): SegmentGeometry[] {
+/** scripts/build_route_shape.mjs 가 만든 구간별 도로 경로 (src/data/route-shape.json) */
+export type RouteShape = {
+  meta: { method: string; source: string; generatedAt: string };
+  // JSON에서 읽으므로 [위도, 경도] 쌍을 number[]로 받는다
+  segments: { idx: number; line: number[][] }[];
+};
+
+/**
+ * 꺾인 선을 진행 방향 오른쪽으로 offsetM 미터 평행 이동한다.
+ * 같은 도로를 오가는 상행·하행 선이 겹치지 않게 하려는 용도다.
+ * 꼭짓점마다 앞뒤 선분 방향의 평균에 수직인 쪽으로 민다.
+ */
+export function offsetPolyline(line: LatLng[], offsetM: number): LatLng[] {
+  if (line.length < 2 || offsetM === 0) return line.map(([lat, lng]) => [lat, lng]);
+  const cos = Math.cos((line[0][0] * Math.PI) / 180);
+  const toXY = ([lat, lng]: LatLng) => [lng * M_PER_DEG_LNG_AT_EQUATOR * cos, lat * M_PER_DEG_LAT];
+  const pts = line.map(toXY);
+
+  const unit = (i: number) => {
+    const [x1, y1] = pts[i];
+    const [x2, y2] = pts[i + 1];
+    const len = Math.hypot(x2 - x1, y2 - y1);
+    return len === 0 ? null : [(x2 - x1) / len, (y2 - y1) / len];
+  };
+
+  return line.map(([lat, lng], i) => {
+    const prev = i > 0 ? unit(i - 1) : null;
+    const next = i < line.length - 1 ? unit(i) : null;
+    const a = prev ?? next;
+    const b = next ?? prev;
+    if (!a || !b) return [lat, lng];
+    let dx = a[0] + b[0];
+    let dy = a[1] + b[1];
+    const len = Math.hypot(dx, dy);
+    if (len < 1e-9) {
+      // 제자리에서 되돌아가는 점: 앞 선분 기준으로만 민다
+      [dx, dy] = a;
+    } else {
+      dx /= len;
+      dy /= len;
+    }
+    // 진행 방향 (dx, dy)의 오른쪽 법선 = (dy, -dx)
+    return [
+      lat + (-dx * offsetM) / M_PER_DEG_LAT,
+      lng + (dy * offsetM) / (M_PER_DEG_LNG_AT_EQUATOR * cos),
+    ];
+  });
+}
+
+/**
+ * 구간마다 지도에 그릴 선을 만든다.
+ * shape(도로 경로)가 있으면 그 경로를, 없으면 정류장 사이 직선을 쓴다.
+ */
+export function segmentGeometries(
+  route: Pick<RouteData, 'stops' | 'segments'>,
+  shape?: RouteShape,
+  offsetM = 8,
+): SegmentGeometry[] {
   const bySeq = new Map(route.stops.map((s) => [s.seq, s]));
+  const shapeByIdx = new Map(shape?.segments.map((s) => [s.idx, s.line]));
   const out: SegmentGeometry[] = [];
   for (const segment of route.segments) {
     const from = bySeq.get(segment.fromSeq);
     const to = bySeq.get(segment.toSeq);
     if (!from || !to) continue;
-    out.push({ segment, from, to, line: segmentLine(from, to) });
+    const road = shapeByIdx.get(segment.idx);
+    const line =
+      road && road.length >= 2 ? offsetPolyline(road as LatLng[], offsetM) : segmentLine(from, to);
+    out.push({ segment, from, to, line });
   }
   return out;
 }

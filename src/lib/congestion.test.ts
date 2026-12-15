@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import route from '../data/route.json';
+import routeShape from '../data/route-shape.json';
 import type { RouteData } from './types';
 import {
   METRICS,
@@ -11,9 +12,12 @@ import {
   rowsAt,
   segmentGeometries,
   segmentLine,
+  offsetPolyline,
+  type RouteShape,
 } from './congestion';
 
 const data = route as RouteData;
+const shape = routeShape as RouteShape;
 
 describe('levelOf', () => {
   const t = METRICS.onboard.thresholds; // [10, 25, 50, 100]
@@ -91,6 +95,49 @@ describe('701번 route.json', () => {
     expect(series).toHaveLength(24);
     expect(series[2]).toBeNull();
     expect(series[8]).not.toBeNull();
+  });
+});
+
+describe('offsetPolyline', () => {
+  it('동쪽으로 가는 선은 남쪽(오른쪽)으로 밀리고, 길이는 유지된다', () => {
+    const line: [number, number][] = [
+      [37.5, 126.6],
+      [37.5, 126.61],
+      [37.5, 126.62],
+    ];
+    const out = offsetPolyline(line, 10);
+    expect(out).toHaveLength(3);
+    for (const [lat] of out) expect(lat).toBeLessThan(37.5);
+    expect(out[0][1]).toBeCloseTo(126.6, 6);
+  });
+
+  it('offset 0이면 그대로', () => {
+    const line: [number, number][] = [
+      [37.5, 126.6],
+      [37.51, 126.6],
+    ];
+    expect(offsetPolyline(line, 0)).toEqual(line);
+  });
+});
+
+describe('route-shape.json 도로 경로', () => {
+  it('모든 구간에 경로가 있고, 양 끝이 정류장 좌표다', () => {
+    const bySeq = new Map(data.stops.map((s) => [s.seq, s]));
+    const byIdx = new Map(shape.segments.map((s) => [s.idx, s.line]));
+    for (const seg of data.segments) {
+      const line = byIdx.get(seg.idx);
+      expect(line, `구간 ${seg.idx}`).toBeDefined();
+      const from = bySeq.get(seg.fromSeq)!;
+      const to = bySeq.get(seg.toSeq)!;
+      expect(line![0]).toEqual([from.lat, from.lng]);
+      expect(line![line!.length - 1]).toEqual([to.lat, to.lng]);
+    }
+  });
+
+  it('도로 경로로 그리면 직선보다 점이 많다', () => {
+    const g = segmentGeometries(data, shape);
+    expect(g).toHaveLength(data.segments.length);
+    expect(g[0].line.length).toBeGreaterThan(2);
   });
 });
 
