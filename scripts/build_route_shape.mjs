@@ -70,6 +70,8 @@ for (const seg of route.segments) {
     );
     segments.push({
       idx: seg.idx,
+      fromSeq: seg.fromSeq,
+      toSeq: seg.toSeq,
       routedDistanceM: null,
       line: [
         [from.lat, from.lng],
@@ -96,7 +98,13 @@ for (const seg of route.segments) {
     `${String(seg.idx).padStart(2)} ${from.name} → ${to.name}: 길찾기 ${Math.round(leg.distanceM)}m / 자료 ${seg.distanceM}m (${(diff * 100).toFixed(0)}%)${flag}`,
   );
 
-  segments.push({ idx: seg.idx, routedDistanceM: Math.round(leg.distanceM), line });
+  segments.push({
+    idx: seg.idx,
+    fromSeq: seg.fromSeq,
+    toSeq: seg.toSeq,
+    routedDistanceM: Math.round(leg.distanceM),
+    line,
+  });
   await sleep(1100);
 }
 

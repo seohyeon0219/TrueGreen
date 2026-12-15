@@ -125,7 +125,8 @@ export type SegmentGeometry = {
 export type RouteShape = {
   meta: { method: string; source: string; generatedAt: string };
   // JSON에서 읽으므로 [위도, 경도] 쌍을 number[]로 받는다
-  segments: { idx: number; line: number[][] }[];
+  // fromSeq·toSeq는 경로를 만들 때의 route.json 구간 정류장 번호. 지금 구간과 다르면 쓰지 않는다.
+  segments: { idx: number; fromSeq?: number; toSeq?: number; line: number[][] }[];
 };
 
 /**
@@ -174,21 +175,37 @@ export function offsetPolyline(line: LatLng[], offsetM: number): LatLng[] {
  * 구간마다 지도에 그릴 선을 만든다.
  * shape(도로 경로)가 있으면 그 경로를, 없으면 정류장 사이 직선을 쓴다.
  */
+/**
+ * 도로 경로가 이 구간의 것인지 확인한다. route.json을 다시 만들어 구간 순서가 바뀌었는데
+ * route-shape.json을 다시 만들지 않으면, 같은 idx라도 다른 정류장 사이의 경로일 수 있다.
+ */
+export function roadMatches(
+  road: RouteShape['segments'][number] | undefined,
+  segment: Pick<Segment, 'fromSeq' | 'toSeq'>,
+): boolean {
+  return (
+    road !== undefined &&
+    road.fromSeq === segment.fromSeq &&
+    road.toSeq === segment.toSeq &&
+    road.line.length >= 2
+  );
+}
+
 export function segmentGeometries(
   route: Pick<RouteData, 'stops' | 'segments'>,
   shape?: RouteShape,
   offsetM = 8,
 ): SegmentGeometry[] {
   const bySeq = new Map(route.stops.map((s) => [s.seq, s]));
-  const shapeByIdx = new Map(shape?.segments.map((s) => [s.idx, s.line]));
+  const shapeByIdx = new Map(shape?.segments.map((s) => [s.idx, s]));
   const out: SegmentGeometry[] = [];
   for (const segment of route.segments) {
     const from = bySeq.get(segment.fromSeq);
     const to = bySeq.get(segment.toSeq);
     if (!from || !to) continue;
-    const road = shapeByIdx.get(segment.idx);
-    const line =
-      road && road.length >= 2 ? offsetPolyline(road as LatLng[], offsetM) : segmentLine(from, to);
+    const line = roadMatches(shapeByIdx.get(segment.idx), segment)
+      ? offsetPolyline(shapeByIdx.get(segment.idx)!.line as LatLng[], offsetM)
+      : segmentLine(from, to, offsetM);
     out.push({ segment, from, to, line });
   }
   return out;

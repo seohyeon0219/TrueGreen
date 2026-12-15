@@ -134,6 +134,34 @@ describe('route-shape.json 도로 경로', () => {
     }
   });
 
+  it('경로마다 지금 route.json 구간과 같은 정류장 번호가 적혀 있다', () => {
+    // 실패하면 route.json이 바뀐 것이다: node scripts/build_route_shape.mjs 로 다시 만든다
+    const byIdx = new Map(shape.segments.map((s) => [s.idx, s]));
+    for (const seg of data.segments) {
+      const road = byIdx.get(seg.idx);
+      expect([road?.fromSeq, road?.toSeq], `구간 ${seg.idx}`).toEqual([seg.fromSeq, seg.toSeq]);
+    }
+  });
+
+  it('정류장 번호가 다른 경로는 쓰지 않고 직선으로 그린다', () => {
+    const stale: RouteShape = {
+      ...shape,
+      segments: shape.segments.map((s) => (s.idx === 0 ? { ...s, fromSeq: 5, toSeq: 6 } : s)),
+    };
+    const g = segmentGeometries(data, stale);
+    expect(g[0].line).toHaveLength(2);
+    expect(g[0].line).toEqual(segmentLine(g[0].from, g[0].to, 8));
+    expect(g[1].line.length).toBeGreaterThan(2);
+  });
+
+  it('정류장 번호가 없는 옛 경로 파일도 직선으로 그린다', () => {
+    const old: RouteShape = {
+      ...shape,
+      segments: shape.segments.map(({ idx, line }) => ({ idx, line })),
+    };
+    expect(segmentGeometries(data, old).every((g) => g.line.length === 2)).toBe(true);
+  });
+
   it('도로 경로로 그리면 직선보다 점이 많다', () => {
     const g = segmentGeometries(data, shape);
     expect(g).toHaveLength(data.segments.length);
