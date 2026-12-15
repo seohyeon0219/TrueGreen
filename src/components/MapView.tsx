@@ -411,7 +411,11 @@ function RangeCard({
   const def = METRICS[metric];
   const name = (seq: number) => route.stops.find((s) => s.seq === seq)?.name ?? '';
   const complete = toSeq !== null && segmentIdx.length > 0;
-  const sum = complete ? rangeSummary(route, dayType, hour, segmentIdx, metric) : null;
+  // 카드의 숫자는 지도 색 기준과 상관없이 재차인원과 1대당 탑승을 함께 보여 주고, 그래프만 지도 색 기준을 따른다
+  const sum = complete ? rangeSummary(route, dayType, hour, segmentIdx, 'onboard') : null;
+  const load = complete ? rangeSummary(route, dayType, hour, segmentIdx, 'avgLoad') : null;
+  const series = metric === 'onboard' ? sum?.series : load?.series;
+  const on = METRICS.onboard;
   const dir = sum?.segments[0]?.dir;
 
   return (
@@ -443,24 +447,34 @@ function RangeCard({
               {(sum.distanceM / 1000).toLocaleString('ko-KR', { maximumFractionDigits: 1 })}
               <small> km</small>
             </dd>
-            <dt>평균 {def.label}</dt>
+            <dt>평균 {on.label}</dt>
             <dd>
               {formatNumber(sum.avg)}
-              {sum.avg !== null && <small> {def.unit}</small>}
+              {sum.avg !== null && <small> {on.unit}</small>}
             </dd>
-            <dt>가장 붐비는 구간</dt>
-            <dd className="detail-max">
-              {sum.max ? (
-                <>
-                  {formatNumber(sum.max.value)}
-                  <small> {def.unit}</small>
-                  <span>
-                    {sum.max.from.name} → {sum.max.to.name}
-                  </span>
-                </>
-              ) : (
-                '-'
-              )}
+            {/* 구간이 하나면 평균과 같은 값이라 뺀다 */}
+            {sum.segments.length > 1 && (
+              <>
+                <dt>가장 붐비는 구간</dt>
+                <dd className="detail-max">
+                  {sum.max ? (
+                    <>
+                      {formatNumber(sum.max.value)}
+                      <small> {on.unit}</small>
+                      <span>
+                        {sum.max.from.name} → {sum.max.to.name}
+                      </span>
+                    </>
+                  ) : (
+                    '-'
+                  )}
+                </dd>
+              </>
+            )}
+            <dt>{METRICS.avgLoad.label}</dt>
+            <dd>
+              {formatNumber(load?.avg ?? null)}
+              {load?.avg != null && <small> {METRICS.avgLoad.unit}</small>}
             </dd>
             <dt>운행횟수</dt>
             <dd>
@@ -469,7 +483,7 @@ function RangeCard({
             </dd>
           </dl>
           <HourBars
-            series={sum.series}
+            series={series ?? sum.series}
             hour={hour}
             def={def}
             label={`하루 동안 범위 평균 ${def.label} (${def.unit})`}
