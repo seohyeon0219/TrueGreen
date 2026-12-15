@@ -698,3 +698,40 @@ button {
   background: #fbeeed;
   color: var(--ink) !important;
 }
+
+/* 시작·끝 정류장 직접 고르기 */
+.stop-range {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.field .segmented + .stop-range {
+  margin-top: 10px;
+}
+
+.stop-select {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.stop-select select {
+  width: 100%;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.stop-range .field-hint {
+  margin-top: 0;
+}

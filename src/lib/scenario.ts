@@ -2,10 +2,14 @@
 // 슬라이더 범위와 안내 문구에 필요한 값만 route.json·assumptions.json에서 읽는다.
 import type { Assumptions, DayType, RouteData, Scenario } from './types';
 
+export type StopRange = { fromSeq: number; toSeq: number };
+
 export type ScenarioInput = {
   dayType: DayType;
   hour: number;
   scopeId: string;
+  // 직접 고른 시작·끝 정류장. 있으면 scopeId 대신 이 범위 한 방향만 증편한다
+  stopRange: StopRange | null;
   newHeadwayMin: number;
   shiftRatio: number;
 };
@@ -16,19 +20,87 @@ export type DirectionHeadway = {
   headwayMin: number | null; // 60 ÷ trips
 };
 
+type RouteLike = Pick<RouteData, 'segments' | 'scopes' | 'hourlySegments'>;
+
+/**
+ * 시작·끝 정류장 사이의 같은 방향 연속 구간. 고를 수 없는 조합이면 null.
+ * simulate.ts의 stopRange 규칙(같은 방향, 이어진 구간)과 같다.
+ */
+export function rangeSegments(route: Pick<RouteData, 'segments'>, range: StopRange) {
+  if (range.toSeq <= range.fromSeq) return null;
+  const segs = route.segments
+    .filter((s) => s.fromSeq >= range.fromSeq && s.toSeq <= range.toSeq)
+    .sort((a, b) => a.fromSeq - b.fromSeq);
+  const ok =
+    segs.length > 0 &&
+    segs[0].fromSeq === range.fromSeq &&
+    segs[segs.length - 1].toSeq === range.toSeq &&
+    segs.every((s, i) => i === 0 || (segs[i - 1].toSeq === s.fromSeq && s.dir === segs[0].dir));
+  return ok ? segs : null;
+}
+
+/** 한 방향의 정류장 순번을 구간 순서대로 나열한다 */
+export function directionStops(route: Pick<RouteData, 'segments'>, dir: 'up' | 'down'): number[] {
+  const segs = route.segments
+    .filter((s) => (s.dir ?? 'up') === dir)
+    .sort((a, b) => a.fromSeq - b.fromSeq);
+  return segs.length ? [segs[0].fromSeq, ...segs.map((s) => s.toSeq)] : [];
+}
+
+/**
+ * 지도에서 정류장을 눌렀을 때 다음 구간 범위.
+ * 시작을 고른 뒤 같은 방향 뒤쪽 정류장을 누르면 끝으로, 아니면 새 시작으로 본다.
+ * 시작만 고른 상태에서는 바로 다음 정류장까지를 임시 끝으로 둔다.
+ * 같은 자리에 정류장이 여럿이면(기점=종점처럼) seqs에 모두 넘겨 쓸 수 있는 쪽을 고른다.
+ */
+export function pickStop(
+  route: Pick<RouteData, 'segments'>,
+  current: StopRange | null,
+  pickingEnd: boolean,
+  seqs: number | number[],
+): { range: StopRange; pickingEnd: boolean } | null {
+  const candidates = Array.isArray(seqs) ? seqs : [seqs];
+  if (pickingEnd && current) {
+    for (const seq of candidates) {
+      const end = { fromSeq: current.fromSeq, toSeq: seq };
+      if (rangeSegments(route, end)) return { range: end, pickingEnd: false };
+    }
+  }
+  // 경계 정류장(상행 끝 = 하행 시작)은 하행 시작으로 쓸 수 있게 한다
+  for (const seq of candidates) {
+    for (const dir of ['up', 'down'] as const) {
+      const stops = directionStops(route, dir);
+      const i = stops.indexOf(seq);
+      if (i >= 0 && i < stops.length - 1)
+        return { range: { fromSeq: seq, toSeq: stops[i + 1] }, pickingEnd: true };
+    }
+  }
+  return null; // 마지막 정류장은 시작으로 쓸 수 없다
+}
+
+/** 시나리오에서 증편 대상이 되는 구간 */
+export function selectedSegments(
+  route: Pick<RouteData, 'segments' | 'scopes'>,
+  scopeId: string,
+  stopRange: StopRange | null = null,
+) {
+  if (stopRange) return rangeSegments(route, stopRange) ?? [];
+  const scope = route.scopes.find((s) => s.id === scopeId);
+  return scope ? route.segments.filter((s) => scope.segmentIdx.includes(s.idx)) : [];
+}
+
 /**
  * 선택한 요일·시간·구간의 방향별 현재 배차.
  * simulate.ts와 같은 기준: 각 방향 첫 구간의 시간당 운행횟수로 H0 = 60 / trips.
  */
 export function currentHeadways(
-  route: Pick<RouteData, 'segments' | 'scopes' | 'hourlySegments'>,
+  route: RouteLike,
   dayType: DayType,
   hour: number,
   scopeId: string,
+  stopRange: StopRange | null = null,
 ): DirectionHeadway[] {
-  const scope = route.scopes.find((s) => s.id === scopeId);
-  if (!scope) return [];
-  const selected = route.segments.filter((s) => scope.segmentIdx.includes(s.idx));
+  const selected = selectedSegments(route, scopeId, stopRange);
   return (['up', 'down'] as const)
     .map((dir) => {
       const first = selected
@@ -69,6 +141,38 @@ export function clampHeadway(value: number, range: HeadwayRange): number {
   return Math.max(range.min, Math.round(value * 10) / 10);
 }
 
+/**
+ * 입력을 바꾼 뒤의 시나리오. 요일·시간·구간이 바뀌면 배차 슬라이더 범위가 바뀌므로
+ * 목표 배차를 다시 맞춘다. 바꾸기 전에 "지금 배차"(상한)에 있었다면 새 구간의 지금 배차로,
+ * 사용자가 줄여 둔 값이면 그 값을 새 범위 안에서 유지한다.
+ */
+export function updateInput(
+  route: RouteLike,
+  a: Assumptions,
+  prev: ScenarioInput,
+  patch: Partial<ScenarioInput>,
+): ScenarioInput {
+  const next = { ...prev, ...patch };
+  if ('newHeadwayMin' in patch) {
+    const range = headwayRange(
+      a,
+      currentHeadways(route, next.dayType, next.hour, next.scopeId, next.stopRange),
+    );
+    return { ...next, newHeadwayMin: clampHeadway(next.newHeadwayMin, range) };
+  }
+  const before = headwayRange(
+    a,
+    currentHeadways(route, prev.dayType, prev.hour, prev.scopeId, prev.stopRange),
+  );
+  const after = headwayRange(
+    a,
+    currentHeadways(route, next.dayType, next.hour, next.scopeId, next.stopRange),
+  );
+  const wasCurrent = before.max === null || prev.newHeadwayMin === before.max;
+  const target = wasCurrent ? (after.max ?? after.min) : next.newHeadwayMin;
+  return { ...next, newHeadwayMin: clampHeadway(target, after) };
+}
+
 export function toScenario(input: ScenarioInput): Scenario {
   return {
     dayType: input.dayType,
@@ -76,5 +180,6 @@ export function toScenario(input: ScenarioInput): Scenario {
     scopeId: input.scopeId,
     newHeadwayMin: input.newHeadwayMin,
     overrides: { shiftRatio: input.shiftRatio },
+    ...(input.stopRange ? { stopRange: input.stopRange } : {}),
   };
 }

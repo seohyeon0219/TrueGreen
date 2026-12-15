@@ -41,9 +41,20 @@ type Props = {
   onHourChange: (hour: number) => void;
   // 시나리오에서 고른 적용 구간. 나머지 구간은 흐리게 그린다
   activeSegments?: ReadonlySet<number>;
+  // 직접 고른 시작·끝 정류장과, 정류장을 눌렀을 때 부를 함수
+  selectedStops?: { fromSeq: number; toSeq: number } | null;
+  onStopClick?: (seq: number) => void;
 };
 
-export default function MapView({ route, dayType, hour, onHourChange, activeSegments }: Props) {
+export default function MapView({
+  route,
+  dayType,
+  hour,
+  onHourChange,
+  activeSegments,
+  selectedStops,
+  onStopClick,
+}: Props) {
   const [metric, setMetric] = useState<CongestionMetric>('onboard');
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
 
@@ -129,18 +140,38 @@ export default function MapView({ route, dayType, hour, onHourChange, activeSegm
             );
           })}
 
-          {route.stops.map((s) => (
-            <CircleMarker
-              key={s.seq}
-              center={[s.lat, s.lng]}
-              radius={4}
-              pathOptions={{ color: '#24302b', weight: 1.5, fillColor: '#ffffff', fillOpacity: 1 }}
-            >
-              <Tooltip direction="top" offset={[0, -4]}>
-                {s.name}
-              </Tooltip>
-            </CircleMarker>
-          ))}
+          {route.stops.map((s) => {
+            const end =
+              selectedStops?.fromSeq === s.seq
+                ? '시작'
+                : selectedStops?.toSeq === s.seq
+                  ? '끝'
+                  : null;
+            return (
+              <CircleMarker
+                key={s.seq}
+                center={[s.lat, s.lng]}
+                radius={end ? 7 : 4}
+                pathOptions={{
+                  color: '#24302b',
+                  weight: end ? 2.5 : 1.5,
+                  fillColor: end ? '#1d6b47' : '#ffffff',
+                  fillOpacity: 1,
+                }}
+                eventHandlers={onStopClick ? { click: () => onStopClick(s.seq) } : undefined}
+              >
+                <Tooltip
+                  key={end ?? 'none'}
+                  direction="top"
+                  offset={[0, -4]}
+                  permanent={end !== null}
+                >
+                  {end ? `${end}: ` : ''}
+                  {s.name}
+                </Tooltip>
+              </CircleMarker>
+            );
+          })}
         </MapContainer>
 
         <Legend def={def} />

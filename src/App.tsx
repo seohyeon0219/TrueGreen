@@ -7,6 +7,9 @@ import {
   clampHeadway,
   currentHeadways,
   headwayRange,
+  pickStop,
+  updateInput,
+  selectedSegments,
   toScenario,
   type ScenarioInput,
 } from './lib/scenario';
@@ -24,7 +27,7 @@ const ASSUMPTIONS = assumptions as Assumptions;
 // 처음 화면: README 예시 화면과 같은 청라 중심부 평일 08시.
 // 목표 배차 시작값은 assumptions.json 규칙대로 지금 배차(가장 긴 H0)로 둔다.
 function initialInput(): ScenarioInput {
-  const base = { dayType: 'weekday', hour: 8, scopeId: 'cheongna-core' } as const;
+  const base = { dayType: 'weekday', hour: 8, scopeId: 'cheongna-core', stopRange: null } as const;
   const range = headwayRange(
     ASSUMPTIONS,
     currentHeadways(ROUTE, base.dayType, base.hour, base.scopeId),
@@ -47,8 +50,28 @@ export default function App() {
     }
   }, [input]);
 
+  const [pickingEnd, setPickingEnd] = useState(false);
   const scope = ROUTE.scopes.find((s) => s.id === input.scopeId);
-  const activeSegments = useMemo(() => new Set(scope?.segmentIdx), [scope]);
+  const activeSegments = useMemo(
+    () => new Set(selectedSegments(ROUTE, input.scopeId, input.stopRange).map((s) => s.idx)),
+    [input.scopeId, input.stopRange],
+  );
+  const stopName = (seq: number) => ROUTE.stops.find((s) => s.seq === seq)?.name ?? '';
+  const areaLabel = input.stopRange
+    ? `${stopName(input.stopRange.fromSeq)} → ${stopName(input.stopRange.toSeq)}`
+    : (scope?.label ?? '');
+
+  // 지도에서 정류장을 누르면 '직접 고르기'로 바뀌고 시작·끝을 차례로 정한다
+  const onStopClick = (seq: number) => {
+    const at = ROUTE.stops.find((s) => s.seq === seq)!;
+    const sameSpot = ROUTE.stops
+      .filter((s) => s.lat === at.lat && s.lng === at.lng)
+      .map((s) => s.seq);
+    const picked = pickStop(ROUTE, input.stopRange, input.stopRange ? pickingEnd : false, sameSpot);
+    if (!picked) return;
+    setPickingEnd(picked.pickingEnd);
+    setInput((prev) => updateInput(ROUTE, ASSUMPTIONS, prev, { stopRange: picked.range }));
+  };
   const caption = `${input.dayType === 'weekday' ? '평일' : '휴일'} ${formatHour(input.hour)}, 목표 배차 ${input.newHeadwayMin.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}분, 전환율 ${Math.round(input.shiftRatio * 100)}%, 해당 요일 1일 기준`;
 
   return (
@@ -74,6 +97,8 @@ export default function App() {
           hour={input.hour}
           onHourChange={(hour) => setInput((prev) => ({ ...prev, hour }))}
           activeSegments={activeSegments}
+          selectedStops={input.stopRange}
+          onStopClick={onStopClick}
         />
         <CongestionChart />
       </main>
@@ -81,11 +106,7 @@ export default function App() {
       {/* 오른쪽: 결과 */}
       <aside className="app-results" aria-label="계산 결과">
         <h2 className="panel-title">결과</h2>
-        <ResultCard
-          title={`${scope?.label ?? ''} 배차 변경 결과`}
-          caption={caption}
-          outcome={outcome}
-        />
+        <ResultCard title={`${areaLabel} 배차 변경 결과`} caption={caption} outcome={outcome} />
         <BreakEvenChart />
         <AssumptionPanel />
       </aside>

@@ -1,7 +1,13 @@
 import type { ReactNode } from 'react';
 import type { Assumptions, DayType, RouteData } from '../lib/types';
 import { formatHour } from '../lib/congestion';
-import { clampHeadway, currentHeadways, headwayRange, type ScenarioInput } from '../lib/scenario';
+import {
+  currentHeadways,
+  directionStops,
+  headwayRange,
+  updateInput,
+  type ScenarioInput,
+} from '../lib/scenario';
 
 const DAY_LABEL: Record<DayType, string> = { weekday: '평일', holiday: '휴일' };
 const DIR_LABEL = { up: '상행', down: '하행' } as const;
@@ -18,17 +24,16 @@ const fmtTrips = (n: number) => n.toLocaleString('ko-KR', { maximumFractionDigit
 const pct = (r: number) => `${Math.round(r * 100)}%`;
 
 export default function ScenarioPanel({ route, assumptions, value, onChange }: Props) {
-  const set = (patch: Partial<ScenarioInput>) => {
-    const next = { ...value, ...patch };
-    // 요일·시간·구간이 바뀌면 배차 슬라이더 범위도 바뀌므로 값을 범위 안으로 다시 맞춘다
-    const range = headwayRange(
-      assumptions,
-      currentHeadways(route, next.dayType, next.hour, next.scopeId),
-    );
-    onChange({ ...next, newHeadwayMin: clampHeadway(next.newHeadwayMin, range) });
-  };
+  const set = (patch: Partial<ScenarioInput>) =>
+    onChange(updateInput(route, assumptions, value, patch));
 
-  const headways = currentHeadways(route, value.dayType, value.hour, value.scopeId);
+  const headways = currentHeadways(
+    route,
+    value.dayType,
+    value.hour,
+    value.scopeId,
+    value.stopRange,
+  );
   const range = headwayRange(assumptions, headways);
   const shift = assumptions.shiftRatio;
   const [typicalLow, typicalHigh] = shift.value ?? [shift.slider.default, shift.slider.default];
@@ -58,18 +63,40 @@ export default function ScenarioPanel({ route, assumptions, value, onChange }: P
 
       <Field label="적용 구간">
         <div className="segmented" role="group" aria-label="적용 구간">
-          {route.scopes.map((s) => (
+          {route.scopes.map((sc) => (
             <button
-              key={s.id}
+              key={sc.id}
               type="button"
-              aria-pressed={value.scopeId === s.id}
-              onClick={() => set({ scopeId: s.id })}
+              aria-pressed={!value.stopRange && value.scopeId === sc.id}
+              onClick={() => set({ scopeId: sc.id, stopRange: null })}
             >
-              {s.label}
+              {sc.label}
             </button>
           ))}
+          <button
+            type="button"
+            aria-pressed={value.stopRange !== null}
+            onClick={() => {
+              if (value.stopRange) return;
+              const up = directionStops(route, 'up');
+              set({ stopRange: { fromSeq: up[0], toSeq: up[up.length - 1] } });
+            }}
+          >
+            직접 고르기
+          </button>
         </div>
-        <Hint>지도에서 선택한 구간만 진하게 보여요.</Hint>
+        {value.stopRange ? (
+          <StopRangePicker
+            route={route}
+            range={value.stopRange}
+            onChange={(stopRange) => set({ stopRange })}
+          />
+        ) : (
+          <Hint>
+            고른 구간만 진하게 보여요. 시작·끝 정류장을 정하려면 &quot;직접 고르기&quot;를 눌러
+            주세요.
+          </Hint>
+        )}
       </Field>
 
       <Field label="시간대" output={formatHour(value.hour)}>
@@ -167,6 +194,76 @@ export default function ScenarioPanel({ route, assumptions, value, onChange }: P
         </Hint>
       </Field>
     </section>
+  );
+}
+
+function StopRangePicker({
+  route,
+  range,
+  onChange,
+}: {
+  route: RouteData;
+  range: { fromSeq: number; toSeq: number };
+  onChange: (range: { fromSeq: number; toSeq: number }) => void;
+}) {
+  const bySeq = new Map(route.stops.map((s) => [s.seq, s.name]));
+  const dir = directionStops(route, 'up').slice(0, -1).includes(range.fromSeq) ? 'up' : 'down';
+  const stops = directionStops(route, dir);
+  const startIdx = stops.indexOf(range.fromSeq);
+  const hasTurnaround = (seq: number) =>
+    route.turnarounds.some((t) => t.upStopSeq === seq || t.downStopSeq === seq);
+
+  const setDir = (d: 'up' | 'down') => {
+    const list = directionStops(route, d);
+    onChange({ fromSeq: list[0], toSeq: list[list.length - 1] });
+  };
+  const setStart = (seq: number) => {
+    const list = stops.slice(stops.indexOf(seq) + 1);
+    onChange({
+      fromSeq: seq,
+      toSeq: list.includes(range.toSeq) ? range.toSeq : list[list.length - 1],
+    });
+  };
+
+  return (
+    <div className="stop-range">
+      <div className="segmented" role="group" aria-label="운행 방향">
+        {(['up', 'down'] as const).map((d) => (
+          <button key={d} type="button" aria-pressed={dir === d} onClick={() => setDir(d)}>
+            {DIR_LABEL[d]}
+          </button>
+        ))}
+      </div>
+      <label className="stop-select">
+        <span>시작</span>
+        <select value={range.fromSeq} onChange={(e) => setStart(Number(e.target.value))}>
+          {stops.slice(0, -1).map((seq) => (
+            <option key={seq} value={seq}>
+              {bySeq.get(seq)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="stop-select">
+        <span>끝</span>
+        <select
+          value={range.toSeq}
+          onChange={(e) => onChange({ fromSeq: range.fromSeq, toSeq: Number(e.target.value) })}
+        >
+          {stops.slice(startIdx + 1).map((seq) => (
+            <option key={seq} value={seq}>
+              {bySeq.get(seq)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <Hint>
+        지도에서 정류장을 눌러도 돼요. 처음 누른 곳이 시작, 다음에 누른 곳이 끝이에요. 고른 방향만
+        승객을 태우고, 돌아오는 길은 빈 차로 계산해요.
+        {(!hasTurnaround(range.fromSeq) || !hasTurnaround(range.toSeq)) &&
+          ' 양 끝 중 회차 거리 자료가 없는 정류장이 있어 추가 버스 거리와 탄소는 미산출로 나와요.'}
+      </Hint>
+    </div>
   );
 }
 

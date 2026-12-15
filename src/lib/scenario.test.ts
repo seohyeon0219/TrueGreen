@@ -3,7 +3,16 @@ import route from '../data/route.json';
 import assumptions from '../data/assumptions.json';
 import { simulate } from './simulate';
 import type { Assumptions, RouteData, SimulationRoute } from './types';
-import { clampHeadway, currentHeadways, headwayRange, toScenario } from './scenario';
+import {
+  clampHeadway,
+  currentHeadways,
+  directionStops,
+  headwayRange,
+  pickStop,
+  rangeSegments,
+  toScenario,
+  updateInput,
+} from './scenario';
 
 const data = route as RouteData;
 const a = assumptions as Assumptions;
@@ -64,6 +73,7 @@ describe('초기 화면 시나리오', () => {
         dayType: 'weekday',
         hour: 8,
         scopeId: 'cheongna-core',
+        stopRange: null,
         newHeadwayMin: range.max!,
         shiftRatio: a.shiftRatio.slider.default,
       }),
@@ -76,11 +86,85 @@ describe('초기 화면 시나리오', () => {
       dayType: 'weekday' as const,
       hour: 8,
       scopeId: 'cheongna-core',
+      stopRange: null,
       newHeadwayMin: 8,
     };
     const low = simulate(route as SimulationRoute, a, toScenario({ ...base, shiftRatio: 0.33 }));
     const high = simulate(route as SimulationRoute, a, toScenario({ ...base, shiftRatio: 0.5 }));
     expect(low.addedRiders).toBeGreaterThan(0);
     expect(high.carTripsAvoided!).toBeGreaterThan(low.carTripsAvoided!);
+  });
+});
+
+describe('시작·끝 정류장 직접 고르기', () => {
+  it('방향별 정류장 순서: 상행 1~11, 하행 11~20', () => {
+    expect(directionStops(data, 'up')).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(directionStops(data, 'down')).toEqual([11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
+  });
+
+  it('같은 방향 앞→뒤만 구간으로 인정한다', () => {
+    expect(rangeSegments(data, { fromSeq: 8, toSeq: 9 })?.map((s) => s.idx)).toEqual([7]);
+    expect(rangeSegments(data, { fromSeq: 9, toSeq: 8 })).toBeNull();
+    expect(rangeSegments(data, { fromSeq: 9, toSeq: 13 })).toBeNull(); // 상행→하행
+  });
+
+  it('지도 클릭: 처음은 시작(다음 정류장까지), 다음 뒤쪽 정류장은 끝', () => {
+    const first = pickStop(data, null, false, 5)!;
+    expect(first).toEqual({ range: { fromSeq: 5, toSeq: 6 }, pickingEnd: true });
+    const second = pickStop(data, first.range, true, 9)!;
+    expect(second).toEqual({ range: { fromSeq: 5, toSeq: 9 }, pickingEnd: false });
+    // 반대 방향 정류장을 누르면 새 시작
+    expect(pickStop(data, first.range, true, 14)!.range).toEqual({ fromSeq: 14, toSeq: 15 });
+    // 종점은 시작이 될 수 없다
+    expect(pickStop(data, null, false, 20)).toBeNull();
+    // 기점·종점이 같은 자리(1, 20): 시작으로는 1, 하행 끝으로는 20을 쓴다
+    expect(pickStop(data, null, false, [1, 20])!.range.fromSeq).toBe(1);
+    expect(pickStop(data, { fromSeq: 15, toSeq: 16 }, true, [1, 20])!.range).toEqual({
+      fromSeq: 15,
+      toSeq: 20,
+    });
+  });
+
+  it('고른 범위가 simulate의 stopRange로 넘어가 한 방향만 계산된다', () => {
+    const input = {
+      dayType: 'weekday' as const,
+      hour: 8,
+      scopeId: 'all',
+      stopRange: { fromSeq: 8, toSeq: 9 },
+      newHeadwayMin: 8,
+      shiftRatio: 0.33,
+    };
+    expect(toScenario(input).stopRange).toEqual({ fromSeq: 8, toSeq: 9 });
+    expect(currentHeadways(data, 'weekday', 8, 'all', input.stopRange)).toHaveLength(1);
+    const result = simulate(route as SimulationRoute, a, toScenario(input));
+    expect(result.addedRiders).toBeGreaterThan(0);
+  });
+});
+
+describe('updateInput', () => {
+  const start = {
+    dayType: 'weekday' as const,
+    hour: 8,
+    scopeId: 'cheongna-core',
+    stopRange: null,
+    newHeadwayMin: 0,
+    shiftRatio: 0.33,
+  };
+  const current = (input: typeof start | ReturnType<typeof updateInput>) =>
+    headwayRange(
+      a,
+      currentHeadways(data, input.dayType, input.hour, input.scopeId, input.stopRange),
+    ).max;
+
+  it('지금 배차에 있던 값은 구간을 바꾸면 새 구간의 지금 배차로 따라간다', () => {
+    const base = { ...start, newHeadwayMin: current(start)! };
+    const next = updateInput(data, a, base, { stopRange: { fromSeq: 7, toSeq: 9 } });
+    expect(next.newHeadwayMin).toBe(current(next));
+  });
+
+  it('줄여 둔 값은 새 범위 안에서 그대로 둔다', () => {
+    const base = { ...start, newHeadwayMin: 9 };
+    const next = updateInput(data, a, base, { hour: 9 });
+    expect(next.newHeadwayMin).toBe(Math.min(9, current(next)!));
   });
 });
