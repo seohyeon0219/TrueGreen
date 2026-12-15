@@ -4,6 +4,7 @@ import type { LatLngBoundsExpression } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { DayType, RouteData } from '../lib/types';
 import routeShape from '../data/route-shape.json';
+import { stopSiblings } from '../lib/scenario';
 import {
   LEVEL_COLORS,
   LEVEL_WEIGHTS,
@@ -89,6 +90,18 @@ export default function MapView({
   }, [route]);
 
   const selected = geometries.find((g) => g.segment.idx === selectedIdx) ?? null;
+
+  // 시작·끝으로 고른 정류장과 같은 자리의 반대 방향 정류장. 상·하행 점이 바로 옆에 붙어 있어
+  // 그대로 그리면 초록 원 옆에 흰 점이 하나 더 보여 선이 흰 점에서 시작하는 것처럼 보인다.
+  const hiddenStops = useMemo(() => {
+    const ends = [selectedStops?.fromSeq, selectedStops?.toSeq].filter(
+      (seq): seq is number => seq !== null && seq !== undefined,
+    );
+    const hidden = new Set<number>();
+    for (const seq of ends)
+      for (const sib of stopSiblings(route, seq)) if (!ends.includes(sib)) hidden.add(sib);
+    return hidden;
+  }, [route, selectedStops?.fromSeq, selectedStops?.toSeq]);
 
   return (
     <section className="map-view" aria-label={`${route.meta.routeNo}번 구간별 혼잡도 지도`}>
@@ -207,17 +220,19 @@ export default function MapView({
                     : null;
               return (
                 <Fragment key={s.seq}>
-                  <CircleMarker
-                    center={[s.lat, s.lng]}
-                    radius={end ? 7 : 4}
-                    interactive={false}
-                    pathOptions={{
-                      color: '#24302b',
-                      weight: end ? 2.5 : 1.5,
-                      fillColor: end ? SELECT_COLOR : '#ffffff',
-                      fillOpacity: 1,
-                    }}
-                  />
+                  {!hiddenStops.has(s.seq) && (
+                    <CircleMarker
+                      center={[s.lat, s.lng]}
+                      radius={end ? 7 : 4}
+                      interactive={false}
+                      pathOptions={{
+                        color: '#24302b',
+                        weight: end ? 2.5 : 1.5,
+                        fillColor: end ? SELECT_COLOR : '#ffffff',
+                        fillOpacity: 1,
+                      }}
+                    />
+                  )}
                   {/* 보이는 점은 반지름 4px로 작아서, 투명한 큰 원을 겹쳐 누르는 범위를 넓힌다 */}
                   <CircleMarker
                     center={[s.lat, s.lng]}
