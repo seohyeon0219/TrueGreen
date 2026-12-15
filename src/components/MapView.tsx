@@ -31,8 +31,13 @@ const TILE_ATTRIBUTION =
   import.meta.env.VITE_TILE_ATTRIBUTION ||
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
-// TrueGreen 강조색 (styles.css --green과 같은 값)
+// TrueGreen 강조색 (styles.css --green과 같은 값). 시작·끝 정류장 점에 쓴다.
 const SELECT_COLOR = '#1d6b47';
+// 구간을 고르면 나머지 노선은 이 색으로 흐리게 깔아 고른 구간의 혼잡도 색이 도드라지게 한다
+const MUTED_COLOR = '#7d8782';
+// 고른 구간·누른 구간은 혼잡도 굵기보다 이만큼 굵게, 흰 테두리는 그보다 이만큼 더 굵게
+const PICK_EXTRA = 2;
+const CASING_EXTRA = 5;
 
 const DAY_LABEL: Record<DayType, string> = { weekday: '평일', holiday: '휴일' };
 const DIR_LABEL = { up: '상행', down: '하행' } as const;
@@ -120,7 +125,9 @@ export default function MapView({
               테두리는 각 선과 같은 경로·같은 평행 이동을 쓰고, 선 굵기보다 조금만 굵게 그린다. */}
           <Pane name="range-highlight" style={{ zIndex: 390 }}>
             {geometries
-              .filter(({ segment }) => segment.idx === selectedIdx)
+              .filter(
+                ({ segment }) => segment.idx === selectedIdx || highlightSegments?.has(segment.idx),
+              )
               .map(({ segment, line }) => {
                 const base = lineWeight(rows.get(segment.idx)?.[metric] ?? null);
                 return (
@@ -129,9 +136,9 @@ export default function MapView({
                     positions={line}
                     interactive={false}
                     pathOptions={{
-                      // 누른 구간은 흰 테두리로 옆 선과 떼어 놓는다
+                      // 고른 구간·누른 구간은 흰 테두리를 둘러 지도 위로 떠 보이게 한다
                       color: '#ffffff',
-                      weight: base + 6,
+                      weight: base + PICK_EXTRA + CASING_EXTRA,
                       opacity: 1,
                       lineCap: 'round',
                       lineJoin: 'round',
@@ -147,7 +154,10 @@ export default function MapView({
             const level = levelOf(value, def.thresholds);
             const isSelected = segment.idx === selectedIdx;
             const isPicked = isSelected || !!highlightSegments?.has(segment.idx);
-            const color = level === null ? NO_DATA_COLOR : LEVEL_COLORS[level];
+            // 구간을 골랐으면 나머지는 회색으로 흐리게, 고른 구간은 혼잡도 색 그대로 굵게
+            const muted = !!highlightSegments && !isPicked;
+            const levelColor = level === null ? NO_DATA_COLOR : LEVEL_COLORS[level];
+            const color = muted ? MUTED_COLOR : levelColor;
             const inScope = !activeSegments || activeSegments.has(segment.idx);
             const weight = level === null ? 4 : LEVEL_WEIGHTS[level];
             return (
@@ -156,13 +166,13 @@ export default function MapView({
                   positions={line}
                   interactive={false}
                   pathOptions={{
-                    // 고른 구간과 누른 구간은 선 자체를 초록으로 칠해 혼잡도 파란색과 구분한다
-                    color: isPicked ? SELECT_COLOR : color,
-                    weight: isPicked ? weight + 1 : weight,
-                    opacity: isSelected || inScope ? 1 : 0.3,
+                    color,
+                    weight: isPicked ? weight + PICK_EXTRA : muted ? 4 : weight,
+                    opacity: isPicked ? 1 : muted ? 0.65 : inScope ? 1 : 0.3,
                     lineCap: 'round',
                     lineJoin: 'round',
-                    dashArray: level === null && !isPicked ? '2 8' : undefined,
+                    // 자료 없는 구간은 고른 구간이어도 점선으로 둔다
+                    dashArray: level === null ? '2 8' : undefined,
                   }}
                 />
                 {/* 보이는 선은 4~8px로 얇아서 누르기 어렵다. 투명한 굵은 선을 겹쳐 누르는 범위를 넓힌다 */}
