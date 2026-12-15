@@ -50,9 +50,11 @@ describe('701번 1차 배차 계산', () => {
   it('24시간을 중복 없이 분류하고 중형 휘발유 저속식의 상한을 제외한다', () => {
     const a = structuredClone(assumptions);
     const periods = a.carSpeedHours.value!;
-    expect(Object.values(periods).flat().sort((x, y) => x - y)).toEqual(
-      Array.from({ length: 24 }, (_, i) => i),
-    );
+    expect(
+      Object.values(periods)
+        .flat()
+        .sort((x, y) => x - y),
+    ).toEqual(Array.from({ length: 24 }, (_, i) => i));
     expect(periods.amPeak).toEqual([7, 8]);
     expect(periods.offPeak).toEqual([11, 12, 13, 14]);
     expect(periods.pmPeak).toEqual([18, 19]);
@@ -64,7 +66,10 @@ describe('701번 1차 배차 계산', () => {
 
   it('연료·계수·회차 자료가 없으면 영향을 받은 단계만 미산출이다', () => {
     const a = structuredClone(assumptions);
-    for (const partial of [{ ...route, vehicleFuel: null }, { ...route, turnarounds: [] }]) {
+    for (const partial of [
+      { ...route, vehicleFuel: null },
+      { ...route, turnarounds: [] },
+    ]) {
       const r = simulate(partial, a, scenario);
       expect(r.addedBusKg).toBeNull();
       expect(r.avoidedCarKg).toBeGreaterThan(0);
