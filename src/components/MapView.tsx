@@ -187,49 +187,61 @@ export default function MapView({
             );
           })}
 
-          {route.stops.map((s) => {
-            const end =
-              selectedStops?.fromSeq === s.seq
-                ? '시작'
-                : selectedStops?.toSeq === s.seq
-                  ? '끝'
-                  : null;
-            return (
-              <CircleMarker
-                key={s.seq}
-                center={[s.lat, s.lng]}
-                radius={end ? 7 : 4}
-                pathOptions={{
-                  color: '#24302b',
-                  weight: end ? 2.5 : 1.5,
-                  fillColor: end ? SELECT_COLOR : '#ffffff',
-                  fillOpacity: 1,
-                }}
-                eventHandlers={
-                  onStopClick
-                    ? {
-                        // 정류장을 누르면 구간 상세를 닫는다. 열려 있던 구간의 초록 강조가
-                        // 남아 있으면 고른 정류장과 따로 떨어진 선이 강조된 것처럼 보인다.
-                        click: () => {
-                          setSelectedIdx(null);
-                          onStopClick(s.seq);
-                        },
-                      }
-                    : undefined
-                }
-              >
-                <Tooltip
-                  key={end ?? 'none'}
-                  direction="top"
-                  offset={[0, -4]}
-                  permanent={end !== null}
-                >
-                  {end ? `${end}: ` : ''}
-                  {s.name}
-                </Tooltip>
-              </CircleMarker>
-            );
-          })}
+          {/* 정류장 점은 구간 선(400)보다 위 층에 둔다. 선의 누르는 범위가 넓어서
+              정류장 바로 옆을 눌러도 선이 먼저 잡히던 문제를 막는다. */}
+          <Pane name="stops" style={{ zIndex: 450 }}>
+            {route.stops.map((s) => {
+              const end =
+                selectedStops?.fromSeq === s.seq
+                  ? '시작'
+                  : selectedStops?.toSeq === s.seq
+                    ? '끝'
+                    : null;
+              return (
+                <Fragment key={s.seq}>
+                  <CircleMarker
+                    center={[s.lat, s.lng]}
+                    radius={end ? 7 : 4}
+                    interactive={false}
+                    pathOptions={{
+                      color: '#24302b',
+                      weight: end ? 2.5 : 1.5,
+                      fillColor: end ? SELECT_COLOR : '#ffffff',
+                      fillOpacity: 1,
+                    }}
+                  />
+                  {/* 보이는 점은 반지름 4px로 작아서, 투명한 큰 원을 겹쳐 누르는 범위를 넓힌다 */}
+                  <CircleMarker
+                    center={[s.lat, s.lng]}
+                    radius={11}
+                    pathOptions={{ stroke: false, fillColor: '#000', fillOpacity: 0 }}
+                    eventHandlers={
+                      onStopClick
+                        ? {
+                            // 정류장을 누르면 구간 상세를 닫는다. 열려 있던 구간의 초록 강조가
+                            // 남아 있으면 고른 정류장과 따로 떨어진 선이 강조된 것처럼 보인다.
+                            click: () => {
+                              setSelectedIdx(null);
+                              onStopClick(s.seq);
+                            },
+                          }
+                        : undefined
+                    }
+                  >
+                    <Tooltip
+                      key={end ?? 'none'}
+                      direction="top"
+                      offset={[0, -8]}
+                      permanent={end !== null}
+                    >
+                      {end ? `${end}: ` : ''}
+                      {s.name}
+                    </Tooltip>
+                  </CircleMarker>
+                </Fragment>
+              );
+            })}
+          </Pane>
         </MapContainer>
 
         <Legend def={def} />

@@ -75,11 +75,7 @@ export default function App() {
 
   // 지도에서 정류장을 누르면 '직접 고르기'로 바뀌고 시작·끝을 차례로 정한다
   const onStopClick = (seq: number) => {
-    const at = ROUTE.stops.find((s) => s.seq === seq)!;
-    const sameSpot = ROUTE.stops
-      .filter((s) => s.lat === at.lat && s.lng === at.lng)
-      .map((s) => s.seq);
-    const next = pickStop(ROUTE, input.stopRange, sameSpot);
+    const next = pickStop(ROUTE, input.stopRange, seq);
     if (!next) return;
     setInput((prev) => updateInput(ROUTE, ASSUMPTIONS, prev, { stopRange: next }));
   };

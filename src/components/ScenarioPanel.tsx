@@ -111,14 +111,16 @@ export default function ScenarioPanel({ route, assumptions, value, onChange }: P
           ticks={[0, 6, 12, 18, 23].map((h) => ({ at: h, label: `${h}시` }))}
         />
         <Hint>
-          {headways.every((h) => h.trips === null)
-            ? '이 시간에는 운행 기록이 없어요.'
-            : headways
-                .map(
-                  (h) =>
-                    `${DIR_LABEL[h.dir]} ${h.trips === null ? '기록 없음' : `${fmtTrips(h.trips)}회`}`,
-                )
-                .join(', ') + ' 운행해요(6월 평균).'}
+          {headways.length === 0
+            ? '구간을 고르면 이 시간의 운행 횟수가 보여요.'
+            : headways.every((h) => h.trips === null)
+              ? '이 시간에는 운행 기록이 없어요.'
+              : headways
+                  .map(
+                    (h) =>
+                      `${DIR_LABEL[h.dir]} ${h.trips === null ? '기록 없음' : `${fmtTrips(h.trips)}회`}`,
+                  )
+                  .join(', ') + ' 운행해요(6월 평균).'}
         </Hint>
       </Field>
 

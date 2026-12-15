@@ -58,29 +58,50 @@ export function directionStops(route: Pick<RouteData, 'segments'>, dir: 'up' | '
   return segs.length ? [segs[0].fromSeq, ...segs.map((s) => s.toSeq)] : [];
 }
 
+type StopRoute = Pick<RouteData, 'segments' | 'stops'> & {
+  turnarounds?: { upStopSeq: number; downStopSeq: number }[];
+};
+
+/**
+ * 같은 정류장의 상행·하행 짝. 지도에서는 두 점이 몇 m 거리라 겹쳐 보이므로
+ * 하나를 눌러도 어느 쪽을 누른 것인지 알 수 없다. 이름이 같거나, 좌표가 같거나,
+ * 회차 자료에서 짝으로 묶인 정류장을 한 무리로 본다.
+ */
+export function stopSiblings(route: StopRoute, seq: number): number[] {
+  const at = route.stops.find((s) => s.seq === seq);
+  if (!at) return [seq];
+  const pair = route.turnarounds?.find((t) => t.upStopSeq === seq || t.downStopSeq === seq);
+  const others = route.stops
+    .filter(
+      (s) =>
+        s.seq !== seq &&
+        (s.name === at.name ||
+          (s.lat === at.lat && s.lng === at.lng) ||
+          s.seq === pair?.upStopSeq ||
+          s.seq === pair?.downStopSeq),
+    )
+    .map((s) => s.seq);
+  return [seq, ...others];
+}
+
 /**
  * 지도에서 정류장을 눌렀을 때 다음 선택 상태.
- * 시작만 고른 상태에서 같은 방향 뒤쪽 정류장을 누르면 끝이 되고,
- * 그 밖에는 누른 정류장이 새 시작이 된다(끝은 비워 둔다).
- * 같은 자리에 정류장이 여럿이면(기점=종점처럼) seqs에 모두 넘겨 쓸 수 있는 쪽을 고른다.
+ * - 시작만 고른 상태에서 누른 정류장이 시작과 같은 방향 뒤쪽이면 끝이 된다.
+ *   상행·하행 점이 겹쳐 있으므로, 시작과 누른 정류장 모두 짝까지 넣어 이어지는 조합을 찾는다.
+ * - 그 밖에는(이미 시작·끝이 있거나, 이어지는 조합이 없으면) 누른 정류장이 새 시작이 되고 끝은 비운다.
  */
-export function pickStop(
-  route: Pick<RouteData, 'segments'>,
-  current: StopPick | null,
-  seqs: number | number[],
-): StopPick | null {
-  const candidates = Array.isArray(seqs) ? seqs : [seqs];
+export function pickStop(route: StopRoute, current: StopPick | null, seq: number): StopPick | null {
+  const clicked = stopSiblings(route, seq);
   if (current && current.fromSeq !== null && current.toSeq === null) {
-    for (const seq of candidates) {
-      const end = { fromSeq: current.fromSeq, toSeq: seq };
-      if (rangeSegments(route, end)) return end;
+    for (const from of stopSiblings(route, current.fromSeq)) {
+      for (const to of clicked) {
+        if (rangeSegments(route, { fromSeq: from, toSeq: to })) return { fromSeq: from, toSeq: to };
+      }
     }
   }
-  // 경계 정류장(상행 끝 = 하행 시작)은 하행 시작으로 쓸 수 있게 한다
-  for (const seq of candidates) {
-    if (canStart(route, seq)) return { fromSeq: seq, toSeq: null };
-  }
-  return null; // 마지막 정류장은 시작으로 쓸 수 없다
+  // 새 시작: 누른 점부터, 없으면 짝 중에서 출발할 수 있는 정류장
+  const start = clicked.find((s) => canStart(route, s));
+  return start === undefined ? null : { fromSeq: start, toSeq: null };
 }
 
 /** 그 정류장에서 같은 방향으로 더 갈 수 있는지 */

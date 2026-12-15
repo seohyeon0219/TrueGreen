@@ -10,6 +10,7 @@ import {
   headwayRange,
   pickStop,
   rangeSegments,
+  stopSiblings,
   completeRange,
   toScenario,
   updateInput,
@@ -118,25 +119,29 @@ describe('시작·끝 정류장 직접 고르기', () => {
     expect(rangeSegments(data, { fromSeq: 9, toSeq: 13 })).toBeNull(); // 상행→하행
   });
 
-  it('지도 클릭: 한 번 누르면 시작만, 같은 방향 뒤쪽 정류장을 누르면 끝', () => {
+  it('지도 클릭: 한 번 누르면 시작만, 다음 정류장을 누르면 끝, 그다음은 새 시작', () => {
     const first = pickStop(data, null, 5)!;
     expect(first).toEqual({ fromSeq: 5, toSeq: null });
     expect(completeRange(first)).toBeNull();
     const second = pickStop(data, first, 9)!;
     expect(second).toEqual({ fromSeq: 5, toSeq: 9 });
-    // 끝까지 고른 뒤 다시 누르면 새 시작
+    // 시작·끝을 다 고른 뒤 다른 정류장을 누르면 새 시작, 끝은 비움
     expect(pickStop(data, second, 7)).toEqual({ fromSeq: 7, toSeq: null });
-    // 시작보다 앞이거나 반대 방향이면 새 시작
-    expect(pickStop(data, first, 3)).toEqual({ fromSeq: 3, toSeq: null });
-    expect(pickStop(data, first, 14)).toEqual({ fromSeq: 14, toSeq: null });
-    // 종점은 시작이 될 수 없다
-    expect(pickStop(data, null, 20)).toBeNull();
-    // 기점·종점이 같은 자리(1, 20): 시작으로는 1, 하행 끝으로는 20을 쓴다
-    expect(pickStop(data, null, [1, 20])).toEqual({ fromSeq: 1, toSeq: null });
-    expect(pickStop(data, { fromSeq: 15, toSeq: null }, [1, 20])).toEqual({
-      fromSeq: 15,
-      toSeq: 20,
-    });
+    // 종점(20)은 같은 자리의 기점(1)으로 시작한다
+    expect(pickStop(data, null, 20)).toEqual({ fromSeq: 1, toSeq: null });
+  });
+
+  it('상행·하행 점이 겹쳐 있어도 이어지는 방향으로 끝을 잡는다', () => {
+    expect(stopSiblings(data, 8)).toEqual([8, 13]); // 롯데마트 상행·하행
+    expect(stopSiblings(data, 6)).toEqual([6, 15]); // 회차 자료의 짝(한신더휴↔우미린)
+    // 하행 롯데마트(13)를 눌러 시작한 뒤 초은고(9)를 누르면 상행 8→9
+    expect(pickStop(data, { fromSeq: 13, toSeq: null }, 9)).toEqual({ fromSeq: 8, toSeq: 9 });
+    // 서인천세무서(5) 뒤 앞쪽 경연초중(3)을 누르면 하행 16→18
+    expect(pickStop(data, { fromSeq: 5, toSeq: null }, 3)).toEqual({ fromSeq: 16, toSeq: 18 });
+    // 기점·종점이 같은 자리: 하행 끝으로는 20
+    expect(pickStop(data, { fromSeq: 15, toSeq: null }, 1)).toEqual({ fromSeq: 15, toSeq: 20 });
+    // 같은 정류장을 다시 누르면 시작 그대로
+    expect(pickStop(data, { fromSeq: 8, toSeq: null }, 8)).toEqual({ fromSeq: 8, toSeq: null });
   });
 
   it('시작만 고른 상태에서는 계산 대상 구간이 없다', () => {
