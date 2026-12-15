@@ -26,6 +26,10 @@ const fmtMin = (m: number) => `${m.toLocaleString('ko-KR', { maximumFractionDigi
 const fmtTrips = (n: number) => n.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
 const pct = (r: number) => `${Math.round(r * 100)}%`;
 
+// 패널에 보여 줄 미리 정한 구간. 직접 고르기와 역할이 겹치는 '청라 중심부'는 뺐다
+// (route.json의 scopes에는 남아 있어 계산·검산에는 쓸 수 있다)
+const PANEL_SCOPES = ['all'];
+
 export default function ScenarioPanel({ route, assumptions, value, onChange }: Props) {
   const set = (patch: Partial<ScenarioInput>) =>
     onChange(updateInput(route, assumptions, value, patch));
@@ -66,16 +70,18 @@ export default function ScenarioPanel({ route, assumptions, value, onChange }: P
 
       <Field label="적용 구간">
         <div className="segmented" role="group" aria-label="적용 구간">
-          {route.scopes.map((sc) => (
-            <button
-              key={sc.id}
-              type="button"
-              aria-pressed={!value.stopRange && value.scopeId === sc.id}
-              onClick={() => set({ scopeId: sc.id, stopRange: null })}
-            >
-              {sc.label}
-            </button>
-          ))}
+          {route.scopes
+            .filter((sc) => PANEL_SCOPES.includes(sc.id))
+            .map((sc) => (
+              <button
+                key={sc.id}
+                type="button"
+                aria-pressed={!value.stopRange && value.scopeId === sc.id}
+                onClick={() => set({ scopeId: sc.id, stopRange: null })}
+              >
+                {sc.label}
+              </button>
+            ))}
           <button
             type="button"
             aria-pressed={value.stopRange !== null}
@@ -94,8 +100,8 @@ export default function ScenarioPanel({ route, assumptions, value, onChange }: P
           />
         ) : (
           <Hint>
-            고른 구간만 진하게 보여요. 시작·끝 정류장을 정하려면 &quot;직접 고르기&quot;를 눌러
-            주세요.
+            노선 전체에 배차를 늘린 경우를 계산해요. 일부 구간만 바꾸려면 &quot;직접 고르기&quot;를
+            누르거나 지도에서 정류장을 눌러 주세요.
           </Hint>
         )}
       </Field>

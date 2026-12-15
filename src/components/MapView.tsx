@@ -194,7 +194,7 @@ export default function MapView({
             const value = row ? row[metric] : null;
             const level = levelOf(value, def.thresholds);
             const isPicked = !!highlightSegments?.has(segment.idx);
-            // 적용 구간(청라 중심부 같은 구간이든 직접 고른 시작~끝이든) 밖은 한 가지 모양으로 흐리게
+            // 적용 구간(직접 고른 시작~끝 등) 밖은 한 가지 모양으로 흐리게
             const muted = !!activeSegments && !activeSegments.has(segment.idx);
             const levelColor = level === null ? NO_DATA_COLOR : LEVEL_COLORS[level];
             const color = muted ? MUTED_COLOR : levelColor;

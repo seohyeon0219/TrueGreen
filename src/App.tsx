@@ -25,10 +25,10 @@ import AssumptionPanel from './components/AssumptionPanel';
 const ROUTE = route as RouteData;
 const ASSUMPTIONS = assumptions as Assumptions;
 
-// 처음 화면: README 예시 화면과 같은 청라 중심부 평일 08시.
+// 처음 화면: 노선 전체, 평일 08시.
 // 목표 배차 시작값은 assumptions.json 규칙대로 지금 배차(가장 긴 H0)로 둔다.
 function initialInput(): ScenarioInput {
-  const base = { dayType: 'weekday', hour: 8, scopeId: 'cheongna-core', stopRange: null } as const;
+  const base = { dayType: 'weekday', hour: 8, scopeId: 'all', stopRange: null } as const;
   const range = headwayRange(
     ASSUMPTIONS,
     currentHeadways(ROUTE, base.dayType, base.hour, base.scopeId),
