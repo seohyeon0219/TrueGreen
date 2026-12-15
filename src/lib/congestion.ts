@@ -31,10 +31,9 @@ export const METRICS: Record<CongestionMetric, MetricDef> = {
 };
 
 // 한 가지 색(파랑)의 밝음→어두움 단계. 값이 클수록 진하고 굵게 그린다.
-// 연한 황토색에서 짙은 적갈색으로: 회색 배경 지도와 초록 브랜드색 위에서 구분되는 단일 방향 색 단계
-export const LEVEL_COLORS = ['#e8c77a', '#dc9a45', '#c26a2a', '#93421d', '#5c2412'];
+export const LEVEL_COLORS = ['#84b9f3', '#519ced', '#257de0', '#1b64be', '#0e3d7e'];
 export const LEVEL_WEIGHTS = [4, 5, 6, 7, 8];
-export const NO_DATA_COLOR = '#8f9792';
+export const NO_DATA_COLOR = '#9c9c9c';
 
 /** 값이 속한 단계(0~4). 값이 없으면 null */
 export function levelOf(value: number | null | undefined, thresholds: number[]): number | null {
