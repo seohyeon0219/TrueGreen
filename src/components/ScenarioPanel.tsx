@@ -159,9 +159,8 @@ export default function ScenarioPanel({ route, assumptions, value, onChange }: P
               ]}
             />
             <Hint>
-              증차 시나리오라서 지금 배차보다 짧게만 정할 수 있어요. 오른쪽 끝이 지금 배차이고,
-              왼쪽으로 줄일수록 버스가 자주 와요. 하한 {fmtMin(range.min)}은 701번 공표
-              배차(8~20분)의 최소값이에요.
+              오른쪽 끝이 지금 배차예요. 왼쪽으로 줄일수록 버스가 자주 와요. 하한{' '}
+              {fmtMin(range.min)}은 701번 공표 배차(8~20분)의 최소값이에요.
             </Hint>
           </>
         )}
