@@ -120,14 +120,19 @@ button {
 .app-results dl {
   display: grid;
   grid-template-columns: 1fr auto;
-  align-items: baseline;
+  align-items: stretch;
   margin: 0;
 }
 
+/* 이름 칸과 값 칸이 같은 높이로 늘어나 구분선이 한 줄로 이어지게 한다 */
 .app-results dt,
 .app-results dd {
-  padding: 8px 0;
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 0;
   border-top: 1px solid var(--line);
+  line-height: 1.4;
 }
 
 .app-results dt {
@@ -137,9 +142,10 @@ button {
 
 .app-results dd {
   margin: 0;
+  justify-content: flex-end;
   padding-left: 12px;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
   white-space: nowrap;
   text-align: right;
   font-variant-numeric: tabular-nums;
