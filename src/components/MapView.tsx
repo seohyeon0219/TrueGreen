@@ -1,9 +1,18 @@
-import { useMemo, useState } from 'react';
-import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip } from 'react-leaflet';
+import { Fragment, useMemo, useState } from 'react';
+import {
+  CircleMarker,
+  MapContainer,
+  Pane,
+  Polyline,
+  TileLayer,
+  Tooltip,
+  useMapEvents,
+} from 'react-leaflet';
 import type { LatLngBoundsExpression } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { DayType, RouteData } from '../lib/types';
 import routeShape from '../data/route-shape.json';
+import { stopSiblings } from '../lib/scenario';
 import {
   LEVEL_COLORS,
   LEVEL_WEIGHTS,
@@ -31,22 +40,53 @@ const TILE_ATTRIBUTION =
   import.meta.env.VITE_TILE_ATTRIBUTION ||
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
+// 시작·끝 정류장 점과 이름표 색. 고른 구간의 파란 혼잡도 선과 어울리게 가장 진한 단계 색을 쓴다.
+// styles.css .stop-label과 같은 값
+const SELECT_COLOR = LEVEL_COLORS[LEVEL_COLORS.length - 1];
+// 구간을 고르면 나머지 노선은 이 색으로 흐리게 깔아 고른 구간의 혼잡도 색이 도드라지게 한다
+const MUTED_COLOR = '#7d8782';
+// 고른 구간·누른 구간은 혼잡도 굵기보다 이만큼 굵게, 흰 테두리는 그보다 이만큼 더 굵게
+const PICK_EXTRA = 2;
+const CASING_EXTRA = 5;
+
 const DAY_LABEL: Record<DayType, string> = { weekday: '평일', holiday: '휴일' };
 const DIR_LABEL = { up: '상행', down: '하행' } as const;
 
 type Props = {
   route: RouteData;
-  defaultDayType?: DayType;
-  defaultHour?: number;
+  dayType: DayType;
+  hour: number;
+  onHourChange: (hour: number) => void;
+  // 시나리오에서 고른 적용 구간. 나머지 구간은 흐리게 그린다
+  activeSegments?: ReadonlySet<number>;
+  // 직접 고른 시작~끝 사이 구간. 혼잡도 색 그대로 굵게, 흰 테두리로 강조한다
+  highlightSegments?: ReadonlySet<number>;
+  // 직접 고른 시작·끝 정류장과, 정류장을 눌렀을 때 부를 함수
+  selectedStops?: { fromSeq: number | null; toSeq: number | null } | null;
+  onStopClick?: (seq: number) => void;
+  // 지도의 빈 곳(정류장·선이 아닌 바탕)을 눌렀을 때. 고른 시작·끝을 비운다
+  onBlankClick?: () => void;
 };
 
-export default function MapView({ route, defaultDayType = 'weekday', defaultHour = 8 }: Props) {
-  const [dayType, setDayType] = useState<DayType>(defaultDayType);
-  const [hour, setHour] = useState(defaultHour);
+export default function MapView({
+  route,
+  dayType,
+  hour,
+  onHourChange,
+  activeSegments,
+  highlightSegments,
+  selectedStops,
+  onStopClick,
+  onBlankClick,
+}: Props) {
   const [metric, setMetric] = useState<CongestionMetric>('onboard');
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
 
   const def = METRICS[metric];
+  const lineWeight = (value: number | null) => {
+    const level = levelOf(value, def.thresholds);
+    return level === null ? 4 : LEVEL_WEIGHTS[level];
+  };
   const geometries = useMemo(() => segmentGeometries(route, ROAD_SHAPE), [route]);
   const hours = useMemo(() => hoursFor(route, dayType), [route, dayType]);
   const rows = useMemo(() => rowsAt(route, dayType, hour), [route, dayType, hour]);
@@ -63,36 +103,24 @@ export default function MapView({ route, defaultDayType = 'weekday', defaultHour
 
   const selected = geometries.find((g) => g.segment.idx === selectedIdx) ?? null;
 
+  // 시작·끝으로 고른 정류장과 같은 자리의 반대 방향 정류장. 상·하행 점이 바로 옆에 붙어 있어
+  // 그대로 그리면 초록 원 옆에 흰 점이 하나 더 보여 선이 흰 점에서 시작하는 것처럼 보인다.
+  const hiddenStops = useMemo(() => {
+    const ends = [selectedStops?.fromSeq, selectedStops?.toSeq].filter(
+      (seq): seq is number => seq !== null && seq !== undefined,
+    );
+    const hidden = new Set<number>();
+    for (const seq of ends)
+      for (const sib of stopSiblings(route, seq)) if (!ends.includes(sib)) hidden.add(sib);
+    return hidden;
+  }, [route, selectedStops?.fromSeq, selectedStops?.toSeq]);
+
   return (
     <section className="map-view" aria-label={`${route.meta.routeNo}번 구간별 혼잡도 지도`}>
       <div className="map-toolbar">
-        <div className="segmented" role="group" aria-label="요일 구분">
-          {(Object.keys(DAY_LABEL) as DayType[]).map((d) => (
-            <button
-              key={d}
-              type="button"
-              aria-pressed={dayType === d}
-              onClick={() => setDayType(d)}
-            >
-              {DAY_LABEL[d]}
-            </button>
-          ))}
-        </div>
-
-        <label className="hour-picker">
-          <span>
-            시간대 <strong>{formatHour(hour)}</strong>
-          </span>
-          <input
-            type="range"
-            min={0}
-            max={23}
-            step={1}
-            value={hour}
-            onChange={(e) => setHour(Number(e.target.value))}
-            aria-valuetext={formatHour(hour)}
-          />
-        </label>
+        <p className="map-when">
+          {DAY_LABEL[dayType]} {formatHour(hour)}
+        </p>
 
         <div className="segmented" role="group" aria-label="색으로 표시할 값">
           {(Object.keys(METRICS) as CongestionMetric[]).map((m) => (
@@ -117,52 +145,146 @@ export default function MapView({ route, defaultDayType = 'weekday', defaultHour
           className="leaflet-map"
         >
           <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} className="base-tiles" />
+          <BlankClick
+            onClick={() => {
+              setSelectedIdx(null);
+              onBlankClick?.();
+            }}
+          />
+
+          {/* 강조 테두리는 혼잡도 선 아래 층(400보다 낮은 390)에 깐다. 나중에 추가돼도 선을 덮지 않는다.
+              테두리는 각 선과 같은 경로·같은 평행 이동을 쓰고, 선 굵기보다 조금만 굵게 그린다. */}
+          <Pane name="range-highlight" style={{ zIndex: 390 }}>
+            {geometries
+              .filter(
+                ({ segment }) => segment.idx === selectedIdx || highlightSegments?.has(segment.idx),
+              )
+              .map(({ segment, line }) => {
+                const base = lineWeight(rows.get(segment.idx)?.[metric] ?? null);
+                return (
+                  <Polyline
+                    key={`hl-${segment.idx}`}
+                    positions={line}
+                    interactive={false}
+                    pathOptions={{
+                      // 고른 구간·누른 구간은 흰 테두리를 둘러 지도 위로 떠 보이게 한다
+                      color: '#ffffff',
+                      weight: base + PICK_EXTRA + CASING_EXTRA,
+                      opacity: 1,
+                      lineCap: 'round',
+                      lineJoin: 'round',
+                    }}
+                  />
+                );
+              })}
+          </Pane>
 
           {geometries.map(({ segment, from, to, line }) => {
             const row = rows.get(segment.idx);
             const value = row ? row[metric] : null;
             const level = levelOf(value, def.thresholds);
             const isSelected = segment.idx === selectedIdx;
-            const color = level === null ? NO_DATA_COLOR : LEVEL_COLORS[level];
+            const isPicked = isSelected || !!highlightSegments?.has(segment.idx);
+            // 구간을 골랐으면 나머지는 회색으로 흐리게, 고른 구간은 혼잡도 색 그대로 굵게
+            const muted = !!highlightSegments && !isPicked;
+            const levelColor = level === null ? NO_DATA_COLOR : LEVEL_COLORS[level];
+            const color = muted ? MUTED_COLOR : levelColor;
+            const inScope = !activeSegments || activeSegments.has(segment.idx);
             const weight = level === null ? 4 : LEVEL_WEIGHTS[level];
             return (
-              <Polyline
-                key={segment.idx}
-                positions={line}
-                pathOptions={{
-                  color,
-                  weight: isSelected ? weight + 4 : weight,
-                  opacity: 1,
-                  lineCap: 'round',
-                  dashArray: level === null ? '2 8' : undefined,
-                }}
-                eventHandlers={{ click: () => setSelectedIdx(segment.idx) }}
-              >
-                <Tooltip sticky>
-                  <strong>
-                    {from.name} → {to.name}
-                  </strong>
-                  <br />
-                  {segment.dir ? `${DIR_LABEL[segment.dir]} · ` : ''}
-                  {def.label} {formatNumber(value)}
-                  {value === null ? '' : ` ${def.unit}`}
-                </Tooltip>
-              </Polyline>
+              <Fragment key={segment.idx}>
+                <Polyline
+                  positions={line}
+                  interactive={false}
+                  pathOptions={{
+                    color,
+                    weight: isPicked ? weight + PICK_EXTRA : muted ? 4 : weight,
+                    opacity: isPicked ? 1 : muted ? 0.65 : inScope ? 1 : 0.3,
+                    lineCap: 'round',
+                    lineJoin: 'round',
+                    // 자료 없는 구간은 고른 구간이어도 점선으로 둔다
+                    dashArray: level === null ? '2 8' : undefined,
+                  }}
+                />
+                {/* 보이는 선은 4~8px로 얇아서 누르기 어렵다. 투명한 굵은 선을 겹쳐 누르는 범위를 넓힌다 */}
+                <Polyline
+                  positions={line}
+                  pathOptions={{ color: '#000', weight: 16, opacity: 0, lineCap: 'round' }}
+                  eventHandlers={{ click: () => setSelectedIdx(segment.idx) }}
+                >
+                  <Tooltip sticky>
+                    <strong>
+                      {from.name} → {to.name}
+                    </strong>
+                    <br />
+                    {segment.dir ? `${DIR_LABEL[segment.dir]} · ` : ''}
+                    {def.label} {formatNumber(value)}
+                    {value === null ? '' : ` ${def.unit}`}
+                  </Tooltip>
+                </Polyline>
+              </Fragment>
             );
           })}
 
-          {route.stops.map((s) => (
-            <CircleMarker
-              key={s.seq}
-              center={[s.lat, s.lng]}
-              radius={4}
-              pathOptions={{ color: '#24302b', weight: 1.5, fillColor: '#ffffff', fillOpacity: 1 }}
-            >
-              <Tooltip direction="top" offset={[0, -4]}>
-                {s.name}
-              </Tooltip>
-            </CircleMarker>
-          ))}
+          {/* 정류장 점은 구간 선(400)보다 위 층에 둔다. 선의 누르는 범위가 넓어서
+              정류장 바로 옆을 눌러도 선이 먼저 잡히던 문제를 막는다. */}
+          <Pane name="stops" style={{ zIndex: 450 }}>
+            {route.stops.map((s) => {
+              const end =
+                selectedStops?.fromSeq === s.seq
+                  ? '시작'
+                  : selectedStops?.toSeq === s.seq
+                    ? '끝'
+                    : null;
+              return (
+                <Fragment key={s.seq}>
+                  {!hiddenStops.has(s.seq) && (
+                    <CircleMarker
+                      center={[s.lat, s.lng]}
+                      radius={end ? 7 : 4}
+                      interactive={false}
+                      pathOptions={{
+                        // 시작·끝은 흰 채움에 진한 남색 굵은 테두리로, 일반 정류장 점보다 크게
+                        color: end ? SELECT_COLOR : '#24302b',
+                        weight: end ? 3.5 : 1.5,
+                        fillColor: '#ffffff',
+                        fillOpacity: 1,
+                      }}
+                    />
+                  )}
+                  {/* 보이는 점은 반지름 4px로 작아서, 투명한 큰 원을 겹쳐 누르는 범위를 넓힌다 */}
+                  <CircleMarker
+                    center={[s.lat, s.lng]}
+                    radius={11}
+                    pathOptions={{ stroke: false, fillColor: '#000', fillOpacity: 0 }}
+                    eventHandlers={
+                      onStopClick
+                        ? {
+                            // 정류장을 누르면 구간 상세를 닫는다. 열려 있던 구간의 초록 강조가
+                            // 남아 있으면 고른 정류장과 따로 떨어진 선이 강조된 것처럼 보인다.
+                            click: () => {
+                              setSelectedIdx(null);
+                              onStopClick(s.seq);
+                            },
+                          }
+                        : undefined
+                    }
+                  >
+                    <Tooltip
+                      key={end ?? 'none'}
+                      direction="top"
+                      offset={[0, -8]}
+                      permanent={end !== null}
+                      className={end ? 'stop-label' : undefined}
+                    >
+                      {end ? `${end}: ` : ''}
+                      {s.name}
+                    </Tooltip>
+                  </CircleMarker>
+                </Fragment>
+              );
+            })}
+          </Pane>
         </MapContainer>
 
         <Legend def={def} />
@@ -180,7 +302,7 @@ export default function MapView({ route, defaultDayType = 'weekday', defaultHour
             hour={hour}
             metric={metric}
             geometry={selected}
-            onSelectHour={setHour}
+            onSelectHour={onHourChange}
             onClose={() => setSelectedIdx(null)}
           />
         )}
@@ -395,4 +517,19 @@ function HourBars({
       </svg>
     </figure>
   );
+}
+
+/**
+ * 지도 바탕을 눌렀을 때만 부른다. Leaflet은 끌어서 옮긴 뒤에는 click을 보내지 않으므로
+ * 드래그로는 불리지 않는다. 정류장·선(누를 수 있는 도형)을 누른 click도 지도까지 올라오므로 거른다.
+ */
+function BlankClick({ onClick }: { onClick: () => void }) {
+  useMapEvents({
+    click: (e) => {
+      const target = e.originalEvent.target as Element | null;
+      if (target?.closest('.leaflet-interactive')) return;
+      onClick();
+    },
+  });
+  return null;
 }
