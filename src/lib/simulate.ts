@@ -43,7 +43,7 @@ function factorAt(factor: EmissionFactor | null, speed?: Value): Value {
     factor?.form === 'formula' &&
     f?.expression === 'a*V^b' &&
     speed >= f.minKmh &&
-    speed <= f.maxKmh
+    (f.exclusiveMax ? speed < f.maxKmh : speed <= f.maxKmh)
   ) {
     const rate = f.coefficients.a * speed ** f.coefficients.b;
     return valid(rate) ? rate : null;
@@ -219,7 +219,7 @@ export function simulate(route: SimulationRoute, a: Assumptions, scenario: Scena
     const periods = a.carSpeedHours.value;
     const period =
       periods &&
-      (Object.keys(periods) as (keyof typeof periods)[]).filter((p) => periods[p].includes(hour));
+      (Object.keys(periods) as (keyof typeof periods)[]).filter((p) => periods[p]?.includes(hour));
     const speed = period?.length === 1 ? a.carSpeedKmh.value?.[period[0]] : null;
     const carRate = factorAt(a.carEmissionFactor.value, speed);
     const carAt100 = product(product(riders, distance), carRate);

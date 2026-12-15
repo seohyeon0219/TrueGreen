@@ -37,10 +37,11 @@ CONFIG = {
     # weekday = 운행시간대 1,197분 ÷ 92회 ≈ 13.0분 (평균). API 시간대 데이터가 오면 시간대별 60÷trips로 대체
     "headwayMin": {"weekday": 13.0, "holiday": None},
     "officialTripsPerDay": 92,                 # 노선현황 운행횟수 (1회 = 기점→회차→기점 왕복)
-    "vehicleFuel": None,                       # 태동님 확인 후
+    "vehicleFuel": "cng",  # 기존 GRT 저상버스를 기준으로 한 시나리오
     "coreStops": ["청라호수공원한신더휴아파트", "청라우미린아파트", "청라중앙호수공원입구",
                   "롯데마트", "초은고등학교"],
     "sources": {
+        "vehicleFuel": "인천교통공사 2024 ESG 보고서 p.8 https://www.ictr.or.kr/main/introduction/esg_manage/2024_esg_report.pdf#page=8 — 701·702번 GRT CNG 저상버스 기준 시나리오. 바이모달트램과 추가 차량의 개별 연비·연료 구성은 반영하지 않음",
         "stops": "인천광역시_버스노선별 정류장 현황 (2026-06-30), data.go.kr 15048265",
         "coords": "인천광역시_시내버스 정류소 현황 (2026-02-28), data.go.kr 15074309",
         "headway": "인천시 시내버스 노선현황 (2026-09-30) — 배차 최소 8·최대 20분, 92회/일, 평균 13.0분으로 환산",

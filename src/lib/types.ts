@@ -22,6 +22,7 @@ export type RouteData = {
       stops: string;            // 정류장·구간거리 출처 + 기준일
       coords: string;           // 좌표 출처 + 기준일
       headway: string;          // 배차간격 출처 + 기준일
+      vehicleFuel?: string;      // 대표 연료의 출처와 적용 범위
       hourly: string;           // 재차·운행횟수·승차 출처
     };
     // TBD(현승): 평일/휴일 대표값을 어떤 날짜로 만들지 (예: 평일 5일 평균)
@@ -32,7 +33,7 @@ export type RouteData = {
   // TBD(현승): 노선현황에 휴일 배차가 따로 있는지 미확인 → 없으면 holiday = null
   headwayMin: Record<DayType, number | null>;
 
-  // TBD(태동): 701번 차량 연료 미확인. 버스 배출계수 선택에 필요
+  // 시나리오 대표 연료. 버스 배출계수와 일치할 때만 사용한다.
   vehicleFuel: "diesel" | "cng" | "electric" | "hydrogen" | null;
 
   stops: Stop[];
@@ -134,27 +135,28 @@ export type ElasticityBand = {
   value: number;
 };
 
+type CarPeriods<T> = Record<"amPeak" | "offPeak" | "pmPeak", T> & { other?: T };
+
 export type Assumptions = {
   shiftRatio: Assumption<number[]> & { slider: { min: number; max: number; default: number } };               // [0.33, 0.5]
   headwayElasticity: Assumption<ElasticityBand[]> & { slider: { min: number; max: number } };
   elasticityMethod: Assumption<"approx" | "midpoint">; // 1차 구현은 중간점 방식
   carOccupancy: Assumption<number>;               // 인/대
   carTripM: Assumption<number>;                   // 대체되는 승용차 주행거리 (m)
-  carSpeedKmh: Assumption<Record<"amPeak" | "offPeak" | "pmPeak", number>>;
-  carSpeedHours: Assumption<Record<"amPeak" | "offPeak" | "pmPeak", number[]>>; // TBD(태동)
+  carSpeedKmh: Assumption<CarPeriods<number>>;
+  carSpeedHours: Assumption<CarPeriods<number[]>>;
   busEmissionFactor: Assumption<EmissionFactor>;
   carEmissionFactor: Assumption<EmissionFactor>;
   newHeadwayMin: Assumption<{ floorMin: number }>;
 };
 
-// TBD(태동): 국가 배출계수 원 계수표 확인 후 식의 형태 확정
-// 예: 속도 구간별 g/km 표, 또는 a·V^b 같은 식
+// 차속과 무관한 상수 또는 속도 구간별 표·산출식
 export type EmissionFactor = {
   form: "constant" | "table" | "formula" | null;
   gPerKm?: number;  // 검증된 정속 독립 계수가 있는 경우
   fuel?: NonNullable<RouteData["vehicleFuel"]>;  // 버스 계수는 노선 연료와 일치해야 한다
   table?: { minKmh: number; maxKmh: number; gPerKm: number }[];
-  formula?: { expression: "a*V^b"; coefficients: { a: number; b: number }; minKmh: number; maxKmh: number };
+  formula?: { expression: "a*V^b"; coefficients: { a: number; b: number }; minKmh: number; maxKmh: number; exclusiveMax?: boolean };
 };
 
 /* ─────────────────────── simulate() 입출력 ───────────────────── */
