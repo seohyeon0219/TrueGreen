@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useId, useState, type ReactNode } from 'react';
 import { formatHour } from '../lib/congestion';
 import type { DirectionHeadway } from '../lib/scenario';
 import type {
@@ -75,6 +75,9 @@ export default function AssumptionPanel({
   shiftRatio,
   headways,
 }: Props) {
+  // 기본은 접어 두고, 눌러야 계산 근거를 펼친다
+  const [open, setOpen] = useState(false);
+  const bodyId = useId();
   const busG = a.busEmissionFactor.value?.gPerKm ?? null;
   const evG = a.electricBusEmissionFactor.value?.gPerKm ?? null;
 
@@ -185,28 +188,42 @@ export default function AssumptionPanel({
 
   return (
     <section className="assumption-panel">
-      <h2>계산에 쓴 가정</h2>
-      <p>
-        {dayType === 'weekday' ? '평일' : '휴일'} {formatHour(hour)} 결과에 실제로 들어간 값이에요.
-        눌러 보면 출처와 한계가 나와요.
-      </p>
-      <ul className="ap-list">
-        {rows.map((row) => (
-          <li key={row.key}>
-            <details>
-              <summary>
-                <span className="ap-name">
-                  {row.name}
-                  {row.provisional && <span className="ap-provisional">임시값</span>}
-                </span>
-                <span className="ap-value">{row.value}</span>
-                {row.why && <span className="ap-why">{row.why}</span>}
-              </summary>
-              <SourceNote item={row.source} />
-            </details>
-          </li>
-        ))}
-      </ul>
+      <h2>
+        <button
+          type="button"
+          className="ap-toggle"
+          aria-expanded={open}
+          aria-controls={bodyId}
+          onClick={() => setOpen((v) => !v)}
+        >
+          계산 근거 {open ? '접기' : '보기'}
+        </button>
+      </h2>
+      {open && (
+        <div id={bodyId}>
+          <p>
+            {dayType === 'weekday' ? '평일' : '휴일'} {formatHour(hour)} 결과에 실제로 들어간
+            값이에요. 눌러 보면 출처와 한계가 나와요.
+          </p>
+          <ul className="ap-list">
+            {rows.map((row) => (
+              <li key={row.key}>
+                <details>
+                  <summary>
+                    <span className="ap-name">
+                      {row.name}
+                      {row.provisional && <span className="ap-provisional">임시값</span>}
+                    </span>
+                    <span className="ap-value">{row.value}</span>
+                    {row.why && <span className="ap-why">{row.why}</span>}
+                  </summary>
+                  <SourceNote item={row.source} />
+                </details>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }

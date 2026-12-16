@@ -1460,3 +1460,51 @@ details[open] .ap-name::before {
     transition: none;
   }
 }
+
+/* 계산 근거 펼치기 버튼: 제목 자리에 두고, 펼침 상태를 삼각형으로 보여 준다 */
+.ap-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ap-toggle::before {
+  content: '';
+  width: 0;
+  height: 0;
+  border-left: 6px solid var(--green);
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  transition: transform 120ms;
+}
+
+.ap-toggle[aria-expanded='true']::before {
+  transform: rotate(90deg);
+}
+
+.ap-toggle:hover {
+  color: var(--green);
+}
+
+.app-results .assumption-panel h2 {
+  margin: 0;
+}
+
+.app-results .assumption-panel h2 + div > p:first-child {
+  margin-top: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ap-toggle::before {
+    transition: none;
+  }
+}
