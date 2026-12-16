@@ -149,7 +149,12 @@ export default function App() {
       {/* 오른쪽: 결과 */}
       <aside className="app-results" aria-label="계산 결과">
         <h2 className="panel-title">결과</h2>
-        <ResultCard title={`${areaLabel} 배차 변경 결과`} caption={caption} outcome={outcome} />
+        <ResultCard
+          title={`${areaLabel} 배차 변경 결과`}
+          caption={caption}
+          outcome={outcome}
+          shiftRatio={input.shiftRatio}
+        />
         <BreakEvenChart />
         <AssumptionPanel />
       </aside>

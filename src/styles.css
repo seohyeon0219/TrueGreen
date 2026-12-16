@@ -971,3 +971,189 @@ button {
 .heatmap-tip strong {
   color: var(--ink);
 }
+
+/* ─────────────── 결과 카드 ─────────────── */
+
+.result-card {
+  --rc-up: #a1462a; /* 배출 증가: 적갈색. 초록 강조색과 반대 방향을 뜻한다 */
+  --rc-car: #c7b48f; /* 승용차: 버스 계열 회녹색과 구분되는 마른 풀색 */
+  --rc-base: #c4ccc7;
+}
+
+/* 결론 한 줄: 숫자를 크게, 동사를 바로 옆에 둔다 */
+.app-results .rc-headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  margin: 14px 0 18px;
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.rc-amount {
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.rc-amount small {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.rc-verb {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.rc-share {
+  flex-basis: 100%;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.rc-down .rc-amount,
+.rc-down .rc-verb {
+  color: var(--green);
+}
+
+.rc-up .rc-amount,
+.rc-up .rc-verb {
+  color: var(--rc-up);
+}
+
+.app-results .rc-flat {
+  display: block;
+  font-weight: 600;
+}
+
+/* 원래·변경 후 막대 비교 */
+.rc-compare {
+  margin: 0 0 18px;
+}
+
+.rc-compare-head {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.rc-row {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+}
+
+.rc-row-label {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.rc-row-value {
+  text-align: right;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.rc-bar {
+  display: flex;
+  height: 14px;
+  background: var(--page);
+}
+
+.rc-seg {
+  height: 100%;
+  transition: width 240ms ease-out;
+}
+
+.rc-seg-base {
+  background: var(--rc-base);
+}
+
+.rc-seg-car {
+  background: var(--rc-car);
+}
+
+.rc-seg-bus {
+  background: var(--green);
+}
+
+.rc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.rc-legend li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.rc-legend i {
+  width: 10px;
+  height: 10px;
+}
+
+/* 손익분기: 지금 가정과 견준 설명 한 줄 */
+.rc-breakeven {
+  padding: 12px 0 2px;
+  border-top: 1px solid var(--line);
+}
+
+.rc-breakeven-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.rc-breakeven-line strong {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.app-results .rc-breakeven p {
+  margin: 4px 0 14px;
+}
+
+.app-results .rc-details dt,
+.app-results .rc-details dd {
+  min-height: 34px;
+  font-size: 13px;
+}
+
+.rc-missing {
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.app-results .rc-footnote {
+  margin: 12px 0 0;
+  font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-seg {
+    transition: none;
+  }
+}
