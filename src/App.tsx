@@ -53,6 +53,26 @@ export default function App() {
             : '끝 정류장을 고르면 계산해요.',
       };
     }
+    // 지금 배차는 각 방향 첫 구간의 운행횟수로 정한다(assumptions newHeadwayMin).
+    // 그 구간이 이 시간에 운행하지 않으면 늘릴 기준이 없어 계산 결과가 대부분 비므로 이유를 알려 준다
+    const headways = currentHeadways(
+      ROUTE,
+      input.dayType,
+      input.hour,
+      input.scopeId,
+      input.stopRange,
+    );
+    const unknown = headways.filter((h) => h.headwayMin === null);
+    if (unknown.length) {
+      return {
+        notice:
+          unknown.length === headways.length
+            ? '이 시간엔 운행 정보가 부족해 계산하지 않아요. 고른 구간에 운행 기록이 없어요.'
+            : `이 시간엔 운행 정보가 부족해 계산하지 않아요. ${unknown
+                .map((h) => (h.dir === 'up' ? '상행' : '하행'))
+                .join('·')} 첫 구간에 운행 기록이 없어 지금 배차를 알 수 없어요.`,
+      };
+    }
     try {
       return { result: simulate(route as SimulationRoute, ASSUMPTIONS, toScenario(input)) };
     } catch (e) {
