@@ -123,9 +123,9 @@ function Comparison({ result }: { result: Result }) {
 function BreakEven({ result, shiftRatio }: { result: Result; shiftRatio: number }) {
   const { breakEvenRatio, breakEvenOver100 } = result;
   let note: string;
-  if (breakEvenRatio === null) note = '새 승객 수를 계산하지 못해 손익분기를 알 수 없어요.';
-  else if (breakEvenOver100)
+  if (breakEvenOver100)
     note = '새 승객이 모두 운전을 그만두고 버스로 와도 늘린 버스 배출을 메우지 못해요.';
+  else if (breakEvenRatio === null) note = '새 승객 수를 계산하지 못해 손익분기를 알 수 없어요.';
   else if (shiftRatio >= breakEvenRatio)
     note = `지금 가정한 전환율 ${percent(shiftRatio)}이면 이 선을 넘어서 배출이 줄어요.`;
   else
@@ -134,7 +134,13 @@ function BreakEven({ result, shiftRatio }: { result: Result; shiftRatio: number 
     <div className="rc-breakeven">
       <div className="rc-breakeven-line">
         <span>손익분기 전환율</span>
-        <strong>{breakEvenRatio === null ? '미산출' : percent(breakEvenRatio)}</strong>
+        <strong>
+          {breakEvenRatio !== null
+            ? percent(breakEvenRatio)
+            : breakEvenOver100
+              ? '100% 초과'
+              : '미산출'}
+        </strong>
       </div>
       <p>{note}</p>
     </div>
@@ -158,7 +164,9 @@ export default function ResultCard({ title, caption, outcome, shiftRatio }: Prop
         <>
           <Headline result={outcome.result} />
           <Comparison result={outcome.result} />
-          <BreakEven result={outcome.result} shiftRatio={shiftRatio} />
+          {outcome.result.addedTrips !== 0 && (
+            <BreakEven result={outcome.result} shiftRatio={shiftRatio} />
+          )}
           <dl className="rc-details">
             <dt>늘어나는 운행</dt>
             <dd>{show(outcome.result.addedTrips, count, '회')}</dd>

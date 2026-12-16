@@ -191,4 +191,27 @@ describe('701번 1차 배차 계산', () => {
       simulate(withTurns, assumptions, outbound),
     );
   });
+
+  it('승차 0건·운행 0회도 관측값이라 미산출로 만들지 않는다', () => {
+    // 평일 9시: 베어즈베스트골프장·가정(루원시티)역 승차가 0건이다
+    const at9 = simulate(route, assumptions, {
+      ...scenario,
+      hours: [9],
+      scopeId: 'all',
+      newHeadwayMin: 8,
+    });
+    expect(at9.reducedKg).not.toBeNull();
+    // 평일 1시: 일부 구간만 운행해 나머지 구간은 운행 0회다
+    const at1 = simulate(route, assumptions, { ...scenario, hours: [1], scopeId: 'all' });
+    expect(at1.currentBusKg).not.toBeNull();
+  });
+
+  it('새 승객이 0명인데 버스를 늘리면 손익분기는 100%를 넘는다', () => {
+    const noRiders = structuredClone(route);
+    noRiders.hourlyBoardings = noRiders.hourlyBoardings.map((b) => ({ ...b, boardings: 0 }));
+    const r = simulate(noRiders, assumptions, scenario);
+    expect(r.addedBusKg).toBeGreaterThan(0);
+    expect(r.breakEvenRatio).toBeNull();
+    expect(r.breakEvenOver100).toBe(true);
+  });
 });

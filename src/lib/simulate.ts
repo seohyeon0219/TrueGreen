@@ -241,6 +241,8 @@ export function simulate(route: SimulationRoute, a: Assumptions, scenario: Scena
     carAt100 = total('carAt100');
   const avoidedCarKg = product(shift, carAt100);
   const netKg = sum([addedBusKg, product(-1, avoidedCarKg)]);
+  // 새 승객이 0명이면 나눌 수 없어 비율은 null이다. 늘린 버스가 있으면 breakEvenOver100으로
+  // "어떤 전환율로도 못 메움"을 알린다.
   const breakEvenRatio = carAt100 && addedBusKg !== null ? addedBusKg / carAt100 : null;
   return {
     addedTrips: total('trips'),
@@ -256,6 +258,11 @@ export function simulate(route: SimulationRoute, a: Assumptions, scenario: Scena
     baselineKg: sum([currentBusKg, avoidedCarKg]),
     afterKg: sum([currentBusKg, addedBusKg]),
     breakEvenRatio,
-    breakEvenOver100: breakEvenRatio === null ? null : breakEvenRatio > 1,
+    breakEvenOver100:
+      breakEvenRatio !== null
+        ? breakEvenRatio > 1
+        : carAt100 === 0 && addedBusKg !== null && addedBusKg > 0
+          ? true
+          : null,
   };
 }
