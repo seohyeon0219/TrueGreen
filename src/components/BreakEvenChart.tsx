@@ -88,8 +88,18 @@ function Chart({
         : '전환율 100%여도 배출이 늘어요.') +
     ` 지금 전환율 ${pct(shiftRatio)}에서는 ${kg(now)} kgCO₂예요.`;
 
-  // 지금 점 이름표가 오른쪽 끝에서 잘리지 않게 왼쪽으로 돌린다
-  const labelLeft = shiftRatio > 0.62;
+  // 선은 늘 오른쪽 위로 올라가므로 점의 왼쪽 위와 오른쪽 아래가 비어 있다.
+  // 지금 값은 왼쪽 위에 두고, 왼쪽이나 위에 자리가 없으면 오른쪽 아래로 보낸다
+  const nowUpperLeft = x(shiftRatio) - M.left > 72 && y(now) > M.top + 24;
+  // 지금 점이 손익분기 근처면 두 이름표가 점 주위에서 겹치므로 손익분기 %를 반대쪽 빈칸으로 비킨다
+  const near = beVisible && Math.abs(x(shiftRatio) - x(be)) < 40;
+  const beLabel = !beVisible
+    ? null
+    : !near
+      ? { x: x(be), y: y(0) + 16, anchor: 'middle' as const }
+      : nowUpperLeft
+        ? { x: x(be) + 6, y: y(0) + 16, anchor: 'start' as const }
+        : { x: x(be) - 6, y: y(0) - 8, anchor: 'end' as const };
 
   return (
     <figure className="be-figure">
@@ -174,7 +184,7 @@ function Chart({
         {beVisible && (
           <g className="be-cross">
             <line x1={x(be)} x2={x(be)} y1={y(0) - 5} y2={y(0) + 5} />
-            <text x={x(be)} y={y(0) + 16} textAnchor="middle">
+            <text x={beLabel!.x} y={beLabel!.y} textAnchor={beLabel!.anchor}>
               {pct(be)}
             </text>
           </g>
@@ -184,9 +194,9 @@ function Chart({
           <line x1={x(shiftRatio)} x2={x(shiftRatio)} y1={y(0)} y2={y(now)} />
           <circle cx={x(shiftRatio)} cy={y(now)} r={4.5} />
           <text
-            x={x(shiftRatio) + (labelLeft ? -8 : 8)}
-            y={y(now) + (now >= 0 ? -8 : 14)}
-            textAnchor={labelLeft ? 'end' : 'start'}
+            x={x(shiftRatio) + (nowUpperLeft ? -8 : 8)}
+            y={y(now) + (nowUpperLeft ? -9 : 16)}
+            textAnchor={nowUpperLeft ? 'end' : 'start'}
           >
             지금 {kg(now)}
           </text>
