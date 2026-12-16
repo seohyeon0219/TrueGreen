@@ -318,35 +318,38 @@ export default function MapView({
         <summary>
           {DAY_LABEL[dayType]} {formatHour(hour)} 구간별 수치 표로 보기
         </summary>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">방향</th>
-              <th scope="col">구간</th>
-              <th scope="col">거리(m)</th>
-              <th scope="col">재차인원(명/시간)</th>
-              <th scope="col">운행(회)</th>
-              <th scope="col">1대당(명/대)</th>
-            </tr>
-          </thead>
-          <tbody>
-            {geometries.map(({ segment, from, to }) => {
-              const row = rows.get(segment.idx);
-              return (
-                <tr key={segment.idx} aria-selected={!!highlightSegments?.has(segment.idx)}>
-                  <td>{segment.dir ? DIR_LABEL[segment.dir] : '-'}</td>
-                  <td>
-                    {from.name} → {to.name}
-                  </td>
-                  <td className="num">{segment.distanceM.toLocaleString('ko-KR')}</td>
-                  <td className="num">{formatNumber(row?.onboard)}</td>
-                  <td className="num">{formatNumber(row?.trips)}</td>
-                  <td className="num">{formatNumber(row?.avgLoad)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        {/* 좁은 화면에서는 표만 가로로 스크롤해 오른쪽 열이 잘리지 않게 한다 */}
+        <div className="map-table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">방향</th>
+                <th scope="col">구간</th>
+                <th scope="col">거리(m)</th>
+                <th scope="col">재차인원(명/시간)</th>
+                <th scope="col">운행(회)</th>
+                <th scope="col">1대당(명/대)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {geometries.map(({ segment, from, to }) => {
+                const row = rows.get(segment.idx);
+                return (
+                  <tr key={segment.idx} aria-selected={!!highlightSegments?.has(segment.idx)}>
+                    <td>{segment.dir ? DIR_LABEL[segment.dir] : '-'}</td>
+                    <td>
+                      {from.name} → {to.name}
+                    </td>
+                    <td className="num">{segment.distanceM.toLocaleString('ko-KR')}</td>
+                    <td className="num">{formatNumber(row?.onboard)}</td>
+                    <td className="num">{formatNumber(row?.trips)}</td>
+                    <td className="num">{formatNumber(row?.avgLoad)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </details>
 
       <p className="map-source">

@@ -201,7 +201,8 @@ button {
 .map-view {
   display: flex;
   flex-direction: column;
-  flex: 1;
+  /* 표를 펼치면 카드가 그만큼 길어지고, 줄어들어 아래가 잘리지 않게 한다 */
+  flex: 1 0 auto;
   min-height: 520px;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -464,6 +465,16 @@ button {
   color: var(--ink-2);
 }
 
+.map-table-scroll {
+  overflow-x: auto;
+}
+
+/* 구간 이름이 너무 좁아지지 않게 해서, 그보다 좁은 화면에서는 표를 가로로 스크롤한다 */
+.map-table td:first-child {
+  min-width: 160px;
+  word-break: keep-all;
+}
+
 .map-table table {
   width: 100%;
   border-collapse: collapse;
@@ -478,11 +489,8 @@ button {
 
 .map-table .num {
   text-align: right;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
-}
-
-.map-table tbody tr {
-  cursor: pointer;
 }
 
 .map-table thead th {
