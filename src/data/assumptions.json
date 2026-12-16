@@ -153,6 +153,20 @@
     "status": "가정",
     "note": "CNG 순발열량 38.5 MJ/Nm³ × 56,100 kgCO₂/TJ ÷ 1,000 ÷ 인천 2017년 실제연비 2.02 km/Nm³. 영업·공차·회차 공통값이다. 701번 차량별 연비와 증차분 연료는 미확인이다."
   },
+  "electricBusEmissionFactor": {
+    "key": "electricBusEmissionFactor",
+    "label": "증차 전기버스 배출계수 (임시값)",
+    "value": {
+      "form": "constant",
+      "fuel": "electric",
+      "gPerKm": 386.4
+    },
+    "unit": "gCO₂/km",
+    "adjustable": false,
+    "source": "전력배출계수 2023년 0.4173 tCO₂eq/MWh (헤럴드경제 2026-03-24 보도) https://www.heraldk.com/article/2026032421440138629 · 현대 일렉시티 290kWh, 인증 주행거리 420km(73km/h 정속) https://www.hyundai.com/kr/ko/c/products/bus/elec-city",
+    "status": "가정",
+    "note": "임시값. 태동 확인값이 오면 교체한다. 0.4173 kgCO₂/kWh ÷ 실주행 전비 1.2 km/kWh(인증 1.45 km/kWh에서 시내 정차·냉난방을 감안한 팀 가정) ÷ 충전 효율 0.9 = 386.4 g/km. 증차분에만 적용하고 기존 운행은 CNG 계수를 유지한다. CNG 계수는 차량 연소만 세지만 전기버스는 발전 배출을 세므로 범위가 다르다."
+  },
   "carEmissionFactor": {
     "key": "carEmissionFactor",
     "label": "승용차 배출계수",

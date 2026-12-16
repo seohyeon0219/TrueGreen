@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Assumptions, DayType, RouteData } from '../lib/types';
+import type { AddedBusFuel, Assumptions, DayType, RouteData } from '../lib/types';
 import { formatHour } from '../lib/congestion';
 import {
   canStart,
@@ -16,6 +16,7 @@ import {
 
 const DAY_LABEL: Record<DayType, string> = { weekday: '평일', holiday: '휴일' };
 const DIR_LABEL = { up: '상행', down: '하행' } as const;
+const FUEL_LABEL: Record<AddedBusFuel, string> = { cng: 'CNG', electric: '전기' };
 
 type Props = {
   route: RouteData;
@@ -26,6 +27,8 @@ type Props = {
 
 const fmtMin = (m: number) => `${m.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}분`;
 const fmtTrips = (n: number) => n.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
+const fmtG = (g?: number) =>
+  g === undefined ? '값 없음' : `${Math.round(g).toLocaleString('ko-KR')}g`;
 const pct = (r: number) => `${Math.round(r * 100)}%`;
 
 // 패널에 보여 줄 미리 정한 구간. 직접 고르기와 역할이 겹치는 '청라 중심부'는 뺐다
@@ -174,6 +177,35 @@ export default function ScenarioPanel({ route, assumptions, value, onChange }: P
             </Hint>
           </>
         )}
+      </Field>
+
+      <Field label="늘리는 버스">
+        <div className="segmented" role="group" aria-label="늘리는 버스">
+          {(Object.keys(FUEL_LABEL) as AddedBusFuel[]).map((f) => (
+            <button
+              key={f}
+              type="button"
+              aria-pressed={value.addedBusFuel === f}
+              onClick={() => set({ addedBusFuel: f })}
+            >
+              {FUEL_LABEL[f]}
+            </button>
+          ))}
+        </div>
+        <Hint>
+          {value.addedBusFuel === 'electric' ? (
+            <>
+              새로 넣는 버스만 전기버스로 계산하고 지금 다니는 버스는 CNG 그대로예요. 1km에{' '}
+              <strong>{fmtG(assumptions.electricBusEmissionFactor.value?.gPerKm)}</strong>으로
+              잡았어요. 확인값이 오기 전까지 쓰는 임시값이에요.
+            </>
+          ) : (
+            <>
+              701번과 같은 CNG 버스예요. 1km에{' '}
+              <strong>{fmtG(assumptions.busEmissionFactor.value?.gPerKm)}</strong>을 내요.
+            </>
+          )}
+        </Hint>
       </Field>
 
       <Field

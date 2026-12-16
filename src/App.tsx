@@ -37,6 +37,7 @@ function initialInput(): ScenarioInput {
     ...base,
     newHeadwayMin: clampHeadway(range.max ?? range.min, range),
     shiftRatio: ASSUMPTIONS.shiftRatio.slider.default,
+    addedBusFuel: 'cng',
   };
 }
 
@@ -123,7 +124,7 @@ export default function App() {
   const caption =
     'notice' in outcome
       ? `${when}, 해당 요일 1일 기준`
-      : `${when}, 목표 배차 ${input.newHeadwayMin.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}분, 전환율 ${Math.round(input.shiftRatio * 100)}%, 해당 요일 1일 기준`;
+      : `${when}, 목표 배차 ${input.newHeadwayMin.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}분, 전환율 ${Math.round(input.shiftRatio * 100)}%, ${input.addedBusFuel === 'electric' ? '전기버스' : 'CNG 버스'} 증차, 해당 요일 1일 기준`;
 
   return (
     <div className="app">
@@ -174,6 +175,7 @@ export default function App() {
           caption={caption}
           outcome={outcome}
           shiftRatio={input.shiftRatio}
+          addedBusFuel={input.addedBusFuel}
         />
         <BreakEvenChart />
         <AssumptionPanel />

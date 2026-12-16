@@ -34,7 +34,7 @@ describe('701번 1차 배차 계산', () => {
     expect(r.ridershipChangeRate).toBeCloseTo(4.26564 / 299, 6);
     const km = (1155 + 659 + 652 + 585 + 918 + 1116 + 965 + 1098) / 1000;
     const busKg = (0.25 * km * 38.5 * 56100) / 1e6 / 2.02;
-    const carKg = (4.265636760 * 3.544 * 1446.3728 * 23.8 ** -0.5793) / 1000;
+    const carKg = (4.26563676 * 3.544 * 1446.3728 * 23.8 ** -0.5793) / 1000;
     expect(r.addedBusKm).toBeCloseTo(1.787, 6);
     expect(r.addedBusKg).toBeCloseTo(busKg, 8);
     expect(r.avoidedCarKg).toBeCloseTo(carKg * 0.33, 8);
@@ -217,5 +217,18 @@ describe('701번 1차 배차 계산', () => {
     expect(r.addedBusKg).toBeGreaterThan(0);
     expect(r.breakEvenRatio).toBeNull();
     expect(r.breakEvenOver100).toBe(true);
+  });
+
+  it('늘리는 버스만 전기버스로 바꾸면 추가 버스 배출만 바뀌고 기존 운행은 CNG 그대로다', () => {
+    const s = { ...scenario, scopeId: 'all', newHeadwayMin: 8 };
+    const cng = simulate(route, assumptions, s);
+    const ev = simulate(route, assumptions, { ...s, addedBusFuel: 'electric' });
+    expect(ev.addedBusKg).toBeCloseTo(cng.addedBusKm! * 0.3864, 8);
+    expect(ev.currentBusKg).toBe(cng.currentBusKg);
+    expect(ev.avoidedCarKg).toBe(cng.avoidedCarKg);
+    expect(ev.breakEvenRatio! / cng.breakEvenRatio!).toBeCloseTo(386.4 / 1069.2326732673266, 8);
+    const missing = structuredClone(assumptions);
+    missing.electricBusEmissionFactor.value = null;
+    expect(simulate(route, missing, { ...s, addedBusFuel: 'electric' }).addedBusKg).toBeNull();
   });
 });

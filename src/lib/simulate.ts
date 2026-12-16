@@ -177,6 +177,13 @@ export function simulate(route: SimulationRoute, a: Assumptions, scenario: Scena
     route.vehicleFuel && route.vehicleFuel === a.busEmissionFactor.value?.fuel
       ? a.busEmissionFactor.value
       : null;
+  // 기존 운행은 노선 대표 연료(CNG), 늘리는 버스만 시나리오에서 고른 연료를 쓴다
+  const addedBus =
+    scenario.addedBusFuel === 'electric'
+      ? a.electricBusEmissionFactor?.value?.fuel === 'electric'
+        ? a.electricBusEmissionFactor.value
+        : null
+      : bus;
   const hours = [...new Set(scenario.hours)];
   if (!hours.length || hours.some((h) => !Number.isInteger(h) || h < 0 || h > 23))
     throw new RangeError('0~23시 중 적용 시간을 선택하세요.');
@@ -210,11 +217,13 @@ export function simulate(route: SimulationRoute, a: Assumptions, scenario: Scena
       })),
     );
     const pieces = connectors && [...driven, ...connectors];
-    const kgPerPass = (m: number, speed?: Value) =>
-      valid(m) ? product(m / 1_000_000, factorAt(bus, speed)) : null;
+    const kgPer = (factor: EmissionFactor | null) => (m: number, speed?: Value) =>
+      valid(m) ? product(m / 1_000_000, factorAt(factor, speed)) : null;
+    const kgPerPass = kgPer(bus);
+    const addedKgPerPass = kgPer(addedBus);
     // 한쪽 영업편만 늘어나도 같은 차량이 두 방향을 모두 주행한다.
     const km = pieces && sum(pieces.map((s) => (valid(s.distanceM) ? s.distanceM / 1000 : null)));
-    const busKg = pieces && sum(pieces.map((s) => kgPerPass(s.distanceM, s.speedKmh)));
+    const busKg = pieces && sum(pieces.map((s) => addedKgPerPass(s.distanceM, s.speedKmh)));
     const current = sum(
       legs
         .filter((l) => l.inService)
