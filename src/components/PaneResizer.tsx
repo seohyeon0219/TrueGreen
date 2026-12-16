@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react';
 
 type Props = {
   width: number;
@@ -28,12 +28,20 @@ export default function PaneResizer({ width, min, max, defaultWidth, onChange }:
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     if (dragging.current) onChange(clamp(document.documentElement.clientWidth - e.clientX));
   };
-  const stop = (e: PointerEvent<HTMLDivElement>) => {
-    if (!dragging.current) return;
+  // 끌기를 끝내는 길은 여러 가지다: 버튼을 뗄 때, 브라우저가 포인터를 빼앗을 때(lostpointercapture),
+  // 경계가 화면에서 사라질 때(언마운트). 어느 쪽이든 is-resizing을 지워야 지도가 다시 눌린다
+  const finish = () => {
     dragging.current = false;
-    e.currentTarget.releasePointerCapture(e.pointerId);
     document.body.classList.remove('is-resizing');
   };
+  const stop = (e: PointerEvent<HTMLDivElement>) => {
+    if (!dragging.current) return;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    finish();
+  };
+  useEffect(() => finish, []);
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const next =
       e.key === 'ArrowLeft'
@@ -67,6 +75,7 @@ export default function PaneResizer({ width, min, max, defaultWidth, onChange }:
       onPointerMove={onPointerMove}
       onPointerUp={stop}
       onPointerCancel={stop}
+      onLostPointerCapture={finish}
       onDoubleClick={() => onChange(defaultWidth)}
       onKeyDown={onKeyDown}
     />
