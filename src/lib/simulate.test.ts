@@ -219,16 +219,26 @@ describe('701번 1차 배차 계산', () => {
     expect(r.breakEvenOver100).toBe(true);
   });
 
-  it('늘리는 버스만 전기버스로 바꾸면 추가 버스 배출만 바뀌고 기존 운행은 CNG 그대로다', () => {
+  it('늘리는 버스만 전기·수소버스로 바꾸면 추가 버스 배출만 바뀌고 기존 운행은 CNG 그대로다', () => {
     const s = { ...scenario, scopeId: 'all', newHeadwayMin: 8 };
     const cng = simulate(route, assumptions, s);
-    const ev = simulate(route, assumptions, { ...s, addedBusFuel: 'electric' });
-    expect(ev.addedBusKg).toBeCloseTo(cng.addedBusKm! * 0.3864, 8);
-    expect(ev.currentBusKg).toBe(cng.currentBusKg);
-    expect(ev.avoidedCarKg).toBe(cng.avoidedCarKg);
-    expect(ev.breakEvenRatio! / cng.breakEvenRatio!).toBeCloseTo(386.4 / 1069.2326732673266, 8);
+    // 태동 확정값: 전기 0.4173 × 1,000 ÷ 0.7, 수소(그레이) 11.39 × 1,000 ÷ 16.25
+    for (const [fuel, g] of [
+      ['electric', (0.4173 * 1000) / 0.7],
+      ['hydrogen', (11.39 * 1000) / 16.25],
+    ] as const) {
+      const r = simulate(route, assumptions, { ...s, addedBusFuel: fuel });
+      expect(r.addedBusKg).toBeCloseTo((cng.addedBusKm! * g) / 1000, 8);
+      expect(r.currentBusKg).toBe(cng.currentBusKg);
+      expect(r.avoidedCarKg).toBe(cng.avoidedCarKg);
+      expect(r.breakEvenRatio! / cng.breakEvenRatio!).toBeCloseTo(g / 1069.2326732673266, 8);
+    }
+    expect(assumptions.electricBusEmissionFactor.value!.gPerKm).toBeCloseTo(596.14, 2);
+    expect(assumptions.hydrogenBusEmissionFactor.value!.gPerKm).toBeCloseTo(700.92, 2);
     const missing = structuredClone(assumptions);
     missing.electricBusEmissionFactor.value = null;
+    missing.hydrogenBusEmissionFactor.value = null;
     expect(simulate(route, missing, { ...s, addedBusFuel: 'electric' }).addedBusKg).toBeNull();
+    expect(simulate(route, missing, { ...s, addedBusFuel: 'hydrogen' }).addedBusKg).toBeNull();
   });
 });

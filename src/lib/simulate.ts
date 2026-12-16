@@ -6,6 +6,7 @@ import type {
   Segment,
   SimulationRoute,
 } from './types';
+import { addedBusFactor } from './fuels';
 
 type Value = number | null;
 type Connector = { distanceM: number; speedKmh?: number };
@@ -178,12 +179,13 @@ export function simulate(route: SimulationRoute, a: Assumptions, scenario: Scena
       ? a.busEmissionFactor.value
       : null;
   // 기존 운행은 노선 대표 연료(CNG), 늘리는 버스만 시나리오에서 고른 연료를 쓴다
+  const addedFactor = addedBusFactor(a, scenario.addedBusFuel ?? 'cng')?.value;
   const addedBus =
-    scenario.addedBusFuel === 'electric'
-      ? a.electricBusEmissionFactor?.value?.fuel === 'electric'
-        ? a.electricBusEmissionFactor.value
-        : null
-      : bus;
+    (scenario.addedBusFuel ?? 'cng') === 'cng'
+      ? bus
+      : addedFactor?.fuel === scenario.addedBusFuel
+        ? addedFactor
+        : null;
   const hours = [...new Set(scenario.hours)];
   if (!hours.length || hours.some((h) => !Number.isInteger(h) || h < 0 || h > 23))
     throw new RangeError('0~23시 중 적용 시간을 선택하세요.');

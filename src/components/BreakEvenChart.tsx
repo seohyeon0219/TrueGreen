@@ -1,4 +1,5 @@
 import { breakEvenAt, reducedAt, type BreakEvenLine } from '../lib/breakeven';
+import { FUEL_LABEL } from '../lib/fuels';
 import type { AddedBusFuel } from '../lib/types';
 
 type Props = {
@@ -12,7 +13,7 @@ type Props = {
   emptyText: string;
 };
 
-const FUEL_NAME: Record<AddedBusFuel, string> = { cng: 'CNG', electric: '전기' };
+const FUEL_NAME = FUEL_LABEL;
 
 // SVG 좌표계. 결과 열 너비(약 312px)에 맞춘다
 const W = 312;
@@ -39,7 +40,7 @@ function yDomain(lines: BreakEvenLine[]) {
 
 export default function BreakEvenChart({ lines, fuel, shiftRatio, typical, emptyText }: Props) {
   const main = lines.find((l) => l.fuel === fuel) ?? null;
-  const other = lines.find((l) => l.fuel !== fuel) ?? null;
+  const others = lines.filter((l) => l.fuel !== fuel);
 
   return (
     <section className="breakeven-chart">
@@ -49,7 +50,7 @@ export default function BreakEvenChart({ lines, fuel, shiftRatio, typical, empty
         손익분기예요.
       </p>
       {main ? (
-        <Chart main={main} other={other} shiftRatio={shiftRatio} typical={typical} />
+        <Chart main={main} others={others} shiftRatio={shiftRatio} typical={typical} />
       ) : (
         <p className="be-empty">{emptyText}</p>
       )}
@@ -59,16 +60,16 @@ export default function BreakEvenChart({ lines, fuel, shiftRatio, typical, empty
 
 function Chart({
   main,
-  other,
+  others,
   shiftRatio,
   typical,
 }: {
   main: BreakEvenLine;
-  other: BreakEvenLine | null;
+  others: BreakEvenLine[];
   shiftRatio: number;
   typical: [number, number] | null;
 }) {
-  const { lo, hi, step } = yDomain(other ? [main, other] : [main]);
+  const { lo, hi, step } = yDomain([main, ...others]);
   const x = (s: number) => M.left + s * PW;
   const y = (v: number) => M.top + ((hi - v) / (hi - lo)) * PH;
   const ticks: number[] = [];
@@ -77,7 +78,12 @@ function Chart({
   const be = breakEvenAt(main);
   const beVisible = be !== null && be <= 1;
   const now = reducedAt(main, shiftRatio);
-  const otherBe = other ? breakEvenAt(other) : null;
+  // 오른쪽 끝 연료 이름표. 끝점이 가까우면 위아래로 11px씩 벌린다
+  const ends = [main, ...others]
+    .map((l) => ({ fuel: l.fuel, y: y(reducedAt(l, 1)) }))
+    .sort((p, q) => p.y - q.y);
+  for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 11);
+  const endY = (f: AddedBusFuel) => ends.find((e) => e.fuel === f)!.y;
 
   const summary =
     `${FUEL_NAME[main.fuel]} 버스로 늘릴 때 ` +
@@ -166,17 +172,17 @@ function Chart({
           </text>
         )}
 
-        {other && (
-          <g className="be-other">
-            <line x1={x(0)} y1={y(reducedAt(other, 0))} x2={x(1)} y2={y(reducedAt(other, 1))} />
-            <text x={x(1) + 4} y={y(reducedAt(other, 1))} dy="0.32em">
-              {FUEL_NAME[other.fuel]}
+        {others.map((o) => (
+          <g className="be-other" key={o.fuel}>
+            <line x1={x(0)} y1={y(reducedAt(o, 0))} x2={x(1)} y2={y(reducedAt(o, 1))} />
+            <text x={x(1) + 4} y={endY(o.fuel)} dy="0.32em">
+              {FUEL_NAME[o.fuel]}
             </text>
           </g>
-        )}
+        ))}
         <g className="be-main">
           <line x1={x(0)} y1={y(reducedAt(main, 0))} x2={x(1)} y2={y(reducedAt(main, 1))} />
-          <text x={x(1) + 4} y={y(reducedAt(main, 1))} dy="0.32em">
+          <text x={x(1) + 4} y={endY(main.fuel)} dy="0.32em">
             {FUEL_NAME[main.fuel]}
           </text>
         </g>
@@ -208,13 +214,15 @@ function Chart({
           {FUEL_NAME[main.fuel]} 버스로 늘릴 때 손익분기{' '}
           <strong>{be === null ? '미산출' : beVisible ? pct(be) : '100% 초과'}</strong>
         </span>
-        {other && (
-          <span>
-            <i className="be-key be-key-other" />
-            {FUEL_NAME[other.fuel]}이면{' '}
-            {otherBe === null ? '미산출' : otherBe <= 1 ? pct(otherBe) : '100% 초과'}
-          </span>
-        )}
+        {others.map((o) => {
+          const b = breakEvenAt(o);
+          return (
+            <span key={o.fuel}>
+              <i className="be-key be-key-other" />
+              {FUEL_NAME[o.fuel]}이면 {b === null ? '미산출' : b <= 1 ? pct(b) : '100% 초과'}
+            </span>
+          );
+        })}
         <span className="be-unit">세로축은 하루 kgCO₂, 0보다 위가 감축</span>
       </figcaption>
     </figure>

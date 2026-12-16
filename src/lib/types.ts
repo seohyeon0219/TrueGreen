@@ -148,6 +148,7 @@ export type Assumptions = {
   busEmissionFactor: Assumption<EmissionFactor>;
   // 증차분을 전기버스로 가정할 때의 계수. 기존 운행은 busEmissionFactor 그대로
   electricBusEmissionFactor: Assumption<EmissionFactor>;
+  hydrogenBusEmissionFactor: Assumption<EmissionFactor>;
   carEmissionFactor: Assumption<EmissionFactor>;
   newHeadwayMin: Assumption<{ floorMin: number }>;
 };
@@ -169,7 +170,7 @@ export type EmissionFactor = {
 
 /* ─────────────────────── simulate() 입출력 ───────────────────── */
 
-export type AddedBusFuel = 'cng' | 'electric';
+export type AddedBusFuel = 'cng' | 'electric' | 'hydrogen';
 
 export type Scenario = {
   dayType: DayType;

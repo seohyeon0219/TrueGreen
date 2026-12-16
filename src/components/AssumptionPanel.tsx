@@ -1,5 +1,6 @@
 import { Fragment, useId, useState, type ReactNode } from 'react';
 import { formatHour } from '../lib/congestion';
+import { FACTOR_FORMULA, addedBusFactor } from '../lib/fuels';
 import type { DirectionHeadway } from '../lib/scenario';
 import type { AddedBusFuel, Assumption, Assumptions, DayType, RouteData } from '../lib/types';
 
@@ -43,7 +44,6 @@ type Row = {
   // 값 아래 한 줄: 계산식이 있는 항목만
   formula?: ReactNode;
   source: Assumption;
-  provisional?: boolean;
 };
 
 export default function AssumptionPanel({
@@ -59,7 +59,8 @@ export default function AssumptionPanel({
   const [open, setOpen] = useState(false);
   const bodyId = useId();
   const busG = a.busEmissionFactor.value?.gPerKm ?? null;
-  const evG = a.electricBusEmissionFactor.value?.gPerKm ?? null;
+  const addedItem = addedBusFactor(a, addedBusFuel);
+  const addedG = addedItem?.value?.gPerKm ?? null;
 
   // 지금 시간의 승용차 속도와 배출계수
   const periods = a.carSpeedHours.value;
@@ -95,21 +96,15 @@ export default function AssumptionPanel({
     {
       key: 'added-bus',
       name: '늘린 버스 배출계수',
-      value:
-        addedBusFuel === 'electric'
-          ? evG === null
-            ? '값 없음'
-            : `${num(evG, 0)} gCO₂/km`
-          : busG === null
-            ? '값 없음'
-            : `${num(busG, 0)} gCO₂/km`,
-      source: addedBusFuel === 'electric' ? a.electricBusEmissionFactor : a.busEmissionFactor,
-      provisional: addedBusFuel === 'electric',
+      value: addedG === null ? '값 없음' : `${num(addedG, 0)} gCO₂/km`,
+      formula: FACTOR_FORMULA[addedBusFuel],
+      source: addedItem,
     },
     {
       key: 'current-bus',
       name: '지금 다니는 버스 배출계수',
       value: busG === null ? '값 없음' : `${num(busG, 0)} gCO₂/km`,
+      formula: FACTOR_FORMULA.cng,
       source: a.busEmissionFactor,
     },
     {
@@ -174,10 +169,7 @@ export default function AssumptionPanel({
               <li key={row.key}>
                 <details>
                   <summary>
-                    <span className="ap-name">
-                      {row.name}
-                      {row.provisional && <span className="ap-provisional">임시값</span>}
-                    </span>
+                    <span className="ap-name">{row.name}</span>
                     <span className="ap-value">{row.value}</span>
                     {row.formula && <span className="ap-why">{row.formula}</span>}
                   </summary>

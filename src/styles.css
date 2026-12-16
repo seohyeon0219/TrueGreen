@@ -1405,16 +1405,6 @@ details[open] .ap-name::before {
   transform: rotate(90deg);
 }
 
-.ap-provisional {
-  padding: 0 5px;
-  border: 1px solid #c9a227;
-  border-radius: 3px;
-  font-size: 11px;
-  font-weight: 600;
-  color: #7a5c00;
-  background: #fbf4dc;
-}
-
 .ap-value {
   font-size: 14px;
   font-weight: 700;
@@ -1446,7 +1436,6 @@ details[open] .ap-name::before {
 .app-results .ap-source p:last-child {
   margin-bottom: 0;
 }
-
 
 .ap-source a {
   color: var(--green);

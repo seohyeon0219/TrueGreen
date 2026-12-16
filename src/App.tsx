@@ -2,6 +2,7 @@ import route from './data/route.json';
 import assumptions from './data/assumptions.json';
 import { useEffect, useMemo, useState } from 'react';
 import { simulate } from './lib/simulate';
+import { ADDED_BUS_FUELS, FUEL_LABEL } from './lib/fuels';
 import { breakEvenLine, type BreakEvenLine } from './lib/breakeven';
 import { formatHour, type CongestionMetric } from './lib/congestion';
 import {
@@ -122,9 +123,9 @@ export default function App() {
   const breakEvenLines = useMemo((): BreakEvenLine[] => {
     if (!('result' in outcome)) return [];
     const scenario = toScenario(input);
-    return (['cng', 'electric'] as const)
-      .map((fuel) => breakEvenLine(route as SimulationRoute, ASSUMPTIONS, scenario, fuel))
-      .filter((l): l is BreakEvenLine => l !== null);
+    return ADDED_BUS_FUELS.map((fuel) =>
+      breakEvenLine(route as SimulationRoute, ASSUMPTIONS, scenario, fuel),
+    ).filter((l): l is BreakEvenLine => l !== null);
   }, [input, outcome]);
   const breakEvenEmpty =
     'notice' in outcome
@@ -178,7 +179,7 @@ export default function App() {
   const caption =
     'notice' in outcome
       ? `${when}, 해당 요일 1일 기준`
-      : `${when}, 목표 배차 ${input.newHeadwayMin.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}분, 전환율 ${Math.round(input.shiftRatio * 100)}%, ${input.addedBusFuel === 'electric' ? '전기버스' : 'CNG 버스'} 증차, 해당 요일 1일 기준`;
+      : `${when}, 목표 배차 ${input.newHeadwayMin.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}분, 전환율 ${Math.round(input.shiftRatio * 100)}%, ${input.addedBusFuel === 'cng' ? 'CNG 버스' : `${FUEL_LABEL[input.addedBusFuel]}버스`} 증차, 해당 요일 1일 기준`;
 
   return (
     <div className="app" style={{ '--results-w': `${shownWidth}px` } as React.CSSProperties}>

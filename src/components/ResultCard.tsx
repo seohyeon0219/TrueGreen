@@ -1,3 +1,4 @@
+import { FUEL_LABEL } from '../lib/fuels';
 import type { AddedBusFuel, Result } from '../lib/types';
 
 export type Outcome = { result: Result } | { error: string } | { notice: string };
@@ -63,7 +64,7 @@ function Headline({ result }: { result: Result }) {
  * 원래 = 지금 버스 + 버스로 옮겨 올 승용차, 변경 후 = 지금 버스 + 늘린 버스.
  * 두 막대가 '지금 버스'를 공유하므로 오른쪽 조각끼리만 견주면 된다.
  */
-function Comparison({ result, ev }: { result: Result; ev: boolean }) {
+function Comparison({ result, fuel }: { result: Result; fuel: AddedBusFuel }) {
   const { currentBusKg, avoidedCarKg, addedBusKg, baselineKg, afterKg } = result;
   const scale = Math.max(baselineKg ?? 0, afterKg ?? 0) || 1;
   const w = (v: number | null) => `${((v ?? 0) / scale) * 100}%`;
@@ -113,7 +114,8 @@ function Comparison({ result, ev }: { result: Result; ev: boolean }) {
         </li>
         <li>
           <i className="rc-seg-bus" />
-          {ev ? '늘린 전기버스' : '늘린 버스'} {addedBusKg !== null && kg(addedBusKg)}
+          {fuel === 'cng' ? '늘린 버스' : `늘린 ${FUEL_LABEL[fuel]}버스`}{' '}
+          {addedBusKg !== null && kg(addedBusKg)}
         </li>
       </ul>
     </figure>
@@ -149,7 +151,6 @@ function BreakEven({ result, shiftRatio }: { result: Result; shiftRatio: number 
 }
 
 export default function ResultCard({ title, caption, outcome, shiftRatio, addedBusFuel }: Props) {
-  const ev = addedBusFuel === 'electric';
   return (
     <section className="result-card" aria-live="polite">
       <h2>{title}</h2>
@@ -165,7 +166,7 @@ export default function ResultCard({ title, caption, outcome, shiftRatio, addedB
       ) : (
         <>
           <Headline result={outcome.result} />
-          <Comparison result={outcome.result} ev={ev} />
+          <Comparison result={outcome.result} fuel={addedBusFuel} />
           {outcome.result.addedTrips !== 0 && (
             <BreakEven result={outcome.result} shiftRatio={shiftRatio} />
           )}
@@ -180,9 +181,9 @@ export default function ResultCard({ title, caption, outcome, shiftRatio, addedB
             <dd>{show(outcome.result.carTripsAvoided, count, '회')}</dd>
           </dl>
           <p className="rc-footnote">
-            {ev
-              ? '지금 버스는 CNG, 늘린 버스는 전기버스(발전 배출 포함, 임시 계수), 승용차는 중형 휘발유로 계산했어요.'
-              : 'CNG 버스와 중형 휘발유 승용차를 가정한 운행 중 CO₂예요.'}{' '}
+            {addedBusFuel === 'cng'
+              ? 'CNG 버스와 중형 휘발유 승용차를 가정한 운행 중 CO₂예요.'
+              : `지금 버스는 CNG, 늘린 버스는 ${FUEL_LABEL[addedBusFuel]}버스(${addedBusFuel === 'electric' ? '발전' : '수소 생산'} 배출 포함), 승용차는 중형 휘발유로 계산했어요.`}{' '}
             늘린 버스는 출발점으로 돌아오는 거리까지 넣었어요.
           </p>
         </>

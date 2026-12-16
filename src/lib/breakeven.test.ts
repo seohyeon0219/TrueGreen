@@ -17,7 +17,7 @@ const scenario: Scenario = {
 
 describe('손익분기 직선', () => {
   it('직선 위의 값이 simulate 결과와 같다', () => {
-    for (const fuel of ['cng', 'electric'] as const) {
+    for (const fuel of ['cng', 'electric', 'hydrogen'] as const) {
       const line = breakEvenLine(route, a, scenario, fuel)!;
       for (const s of [0, 0.33, 0.7, 1]) {
         const r = simulate(route, a, {

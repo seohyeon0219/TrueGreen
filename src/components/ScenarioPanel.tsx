@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import type { AddedBusFuel, Assumptions, DayType, RouteData } from '../lib/types';
+import type { Assumptions, DayType, RouteData } from '../lib/types';
 import { formatHour } from '../lib/congestion';
+import { ADDED_BUS_FUELS, FUEL_LABEL, addedBusFactor } from '../lib/fuels';
 import {
   canStart,
   currentHeadways,
@@ -16,7 +17,6 @@ import {
 
 const DAY_LABEL: Record<DayType, string> = { weekday: '평일', holiday: '휴일' };
 const DIR_LABEL = { up: '상행', down: '하행' } as const;
-const FUEL_LABEL: Record<AddedBusFuel, string> = { cng: 'CNG', electric: '전기' };
 
 type Props = {
   route: RouteData;
@@ -181,7 +181,7 @@ export default function ScenarioPanel({ route, assumptions, value, onChange }: P
 
       <Field label="늘리는 버스">
         <div className="segmented" role="group" aria-label="늘리는 버스">
-          {(Object.keys(FUEL_LABEL) as AddedBusFuel[]).map((f) => (
+          {ADDED_BUS_FUELS.map((f) => (
             <button
               key={f}
               type="button"
@@ -193,16 +193,19 @@ export default function ScenarioPanel({ route, assumptions, value, onChange }: P
           ))}
         </div>
         <Hint>
-          {value.addedBusFuel === 'electric' ? (
-            <>
-              새로 넣는 버스만 전기버스로 계산하고 지금 다니는 버스는 CNG 그대로예요. 1km에{' '}
-              <strong>{fmtG(assumptions.electricBusEmissionFactor.value?.gPerKm)}</strong>으로
-              잡았어요. 확인값이 오기 전까지 쓰는 임시값이에요.
-            </>
-          ) : (
+          {value.addedBusFuel === 'cng' ? (
             <>
               701번과 같은 CNG 버스예요. 1km에{' '}
               <strong>{fmtG(assumptions.busEmissionFactor.value?.gPerKm)}</strong>을 내요.
+            </>
+          ) : (
+            <>
+              새로 넣는 버스만 {FUEL_LABEL[value.addedBusFuel]}버스로 계산하고 지금 다니는 버스는
+              CNG 그대로예요. 1km에{' '}
+              <strong>
+                {fmtG(addedBusFactor(assumptions, value.addedBusFuel)?.value?.gPerKm)}
+              </strong>
+              을 내요({value.addedBusFuel === 'electric' ? '발전' : '수소 생산'} 배출 포함).
             </>
           )}
         </Hint>
