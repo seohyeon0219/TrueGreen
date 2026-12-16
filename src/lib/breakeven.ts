@@ -32,6 +32,13 @@ export function breakEvenLine(
 /** 전환율 s(0~1)일 때 순감축량 (양수 = 감축) */
 export const reducedAt = (line: BreakEvenLine, s: number) => line.carAt100Kg * s - line.busKg;
 
-/** 순감축이 0이 되는 전환율. 새 승객이 없으면 null */
+/**
+ * 순감축이 0이 되는 전환율. 새 승객이 0명인데 버스를 늘렸으면 어떤 전환율로도 못 메우므로
+ * Infinity(화면에서 "100% 초과")를 돌려준다. 결과 카드의 breakEvenOver100과 같은 판단이다.
+ */
 export const breakEvenAt = (line: BreakEvenLine) =>
-  line.carAt100Kg > 0 ? line.busKg / line.carAt100Kg : null;
+  line.carAt100Kg > 0
+    ? line.busKg / line.carAt100Kg
+    : line.busKg > 0
+      ? Number.POSITIVE_INFINITY
+      : null;

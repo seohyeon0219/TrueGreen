@@ -35,4 +35,31 @@ describe('손익분기 직선', () => {
   it('늘린 운행이 없으면 직선을 그리지 않는다', () => {
     expect(breakEvenLine(route, a, { ...scenario, newHeadwayMin: 60 }, 'cng')).toBeNull();
   });
+
+  it('새 승객이 0명이면 결과 카드처럼 100% 초과로 본다', () => {
+    const r = simulate(route, a, {
+      dayType: 'weekday',
+      hours: [4],
+      scopeId: 'all',
+      newHeadwayMin: 8,
+      overrides: { shiftRatio: 0.33 },
+      stopRange: { fromSeq: 2, toSeq: 3 },
+    });
+    expect(r.addedRiders).toBe(0);
+    expect(r.breakEvenOver100).toBe(true);
+    const line = breakEvenLine(
+      route,
+      a,
+      {
+        dayType: 'weekday',
+        hours: [4],
+        scopeId: 'all',
+        newHeadwayMin: 8,
+        overrides: { shiftRatio: 0.33 },
+        stopRange: { fromSeq: 2, toSeq: 3 },
+      },
+      'cng',
+    )!;
+    expect(breakEvenAt(line)).toBe(Number.POSITIVE_INFINITY);
+  });
 });
