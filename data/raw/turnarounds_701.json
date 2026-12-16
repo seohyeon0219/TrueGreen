@@ -1,0 +1,53 @@
+{
+  "source": "카카오맵 자동차 길찾기(내비추천) 2026-11-25 측정, route.json 정류장 좌표 사용, 안내 단계별 거리 합(m). 베어즈베스트골프장 하행→상행은 경유지로 구간을 나눠 재측정(유턴 후 1,439m + 유턴 전 약 1,480m, ±30m). 롯데마트·초은고·청라중앙호수공원입구 상행→하행은 근처 교차로에서 유턴하지 않고 블록을 도는 경로(경유지로 유턴을 유도해도 카카오가 유턴 경로를 주지 않음). 가정역 상행→하행 검증: 카카오 438m vs 구간데이터 378m, 네이버는 지하차도 차로로 잡혀 9.5km 우회 경로라 사용하지 않음",
+  "pairs": [
+    {
+      "upStopId": "168001268",
+      "downStopId": "168001269",
+      "upToDownM": 1390,
+      "downToUpM": 2920
+    },
+    {
+      "upStopId": "168001271",
+      "downStopId": "168001272",
+      "upToDownM": 1062,
+      "downToUpM": 1332
+    },
+    {
+      "upStopId": "168001273",
+      "downStopId": "168001274",
+      "upToDownM": 1638,
+      "downToUpM": 1110
+    },
+    {
+      "upStopId": "168001275",
+      "downStopId": "168001276",
+      "upToDownM": 698,
+      "downToUpM": 2049
+    },
+    {
+      "upStopId": "168001291",
+      "downStopId": "168001290",
+      "upToDownM": 713,
+      "downToUpM": 1098
+    },
+    {
+      "upStopId": "168001021",
+      "downStopId": "168001024",
+      "upToDownM": 1333,
+      "downToUpM": 658
+    },
+    {
+      "upStopId": "168001004",
+      "downStopId": "168001005",
+      "upToDownM": 1059,
+      "downToUpM": 1992
+    },
+    {
+      "upStopId": "168001025",
+      "downStopId": "168001026",
+      "upToDownM": 965,
+      "downToUpM": 1090
+    }
+  ]
+}

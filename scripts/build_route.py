@@ -5,6 +5,7 @@
   route_stops.csv       인천광역시_버스노선별 정류장 현황 (2026-06-30)   정류장 순서·ID·번호·구간거리
   stop_coords.csv       인천광역시_시내버스 정류소 현황 (2026-02-28)     정류소ID·위경도
   stop_onoff.csv        (선택) 정류장별 하루 승하차, 모든 노선 합계      지도 참고용
+  turnarounds_701.json  양방향 정류소 ID 쌍별 회차 거리와 출처
   ic_section/701_YYYYMMDD.json   인천 대중교통 통계 API Bus_Route_Section_OPHour 응답 (날짜별)
   boardings_daily/YYYYMMDD.json  (선택) 국토부 정류장별 경유노선별 이용량 응답 (701번 하루 승차)
   boardings_hourly.csv  (선택) date,hour,stopNo,boardings  — 시간대별 701번 승차 출처를 찾으면
@@ -37,10 +38,11 @@ CONFIG = {
     # weekday = 운행시간대 1,197분 ÷ 92회 ≈ 13.0분 (평균). API 시간대 데이터가 오면 시간대별 60÷trips로 대체
     "headwayMin": {"weekday": 13.0, "holiday": None},
     "officialTripsPerDay": 92,                 # 노선현황 운행횟수 (1회 = 기점→회차→기점 왕복)
-    "vehicleFuel": None,                       # 태동님 확인 후
+    "vehicleFuel": "cng",  # 기존 GRT 저상버스를 기준으로 한 시나리오
     "coreStops": ["청라호수공원한신더휴아파트", "청라우미린아파트", "청라중앙호수공원입구",
                   "롯데마트", "초은고등학교"],
     "sources": {
+        "vehicleFuel": "인천교통공사 2024 ESG 보고서 p.8 https://www.ictr.or.kr/main/introduction/esg_manage/2024_esg_report.pdf#page=8 — 701·702번 GRT CNG 저상버스 기준 시나리오. 바이모달트램과 추가 차량의 개별 연비·연료 구성은 반영하지 않음",
         "stops": "인천광역시_버스노선별 정류장 현황 (2026-06-30), data.go.kr 15048265",
         "coords": "인천광역시_시내버스 정류소 현황 (2026-02-28), data.go.kr 15074309",
         "headway": "인천시 시내버스 노선현황 (2026-09-30) — 배차 최소 8·최대 20분, 92회/일, 평균 13.0분으로 환산",
@@ -386,10 +388,37 @@ def avg_trip(segments, hs, hb):
     return res
 
 
+def build_turnarounds(stops):
+    raw = json.loads((RAW / "turnarounds_701.json").read_text(encoding="utf-8"))
+    turns = []
+    seen = set()
+    for pair in raw["pairs"]:
+        ends = []
+        for direction in ("up", "down"):
+            stop_id = pair[direction + "StopId"]
+            key = (direction, stop_id)
+            matches = [s for s in stops if (s["dir"], s["stopId"]) == key]
+            if len(matches) != 1 or key in seen:
+                raise ValueError(f"회차 정류소 누락 또는 중복: {direction} {stop_id}")
+            seen.add(key)
+            ends.append(matches[0])
+        up, down = ends
+        if not all(isinstance(pair[k], (int, float)) and pair[k] > 0
+                   for k in ("upToDownM", "downToUpM")):
+            raise ValueError(f"회차 거리 확인 필요: {up['name']}")
+        turns.append({
+            "stopName": up["name"] if up["name"] == down["name"] else up["name"] + "↔" + down["name"],
+            "upStopSeq": up["seq"], "downStopSeq": down["seq"],
+            "upToDownM": pair["upToDownM"], "downToUpM": pair["downToUpM"],
+        })
+    return turns, raw["source"]
+
+
 def main():
     A = _agg()
     dates = A["dates"] if A else sample_dates()
     stops, segments = build_stops()
+    turns, source = build_turnarounds(stops)
     scopes = build_scopes(stops, segments)
     hs, unit, dropped = build_hourly(stops, segments, dates)
     hb = build_boardings(stops, hs, dates)
@@ -397,7 +426,7 @@ def main():
         "meta": {
             "routeNo": CONFIG["routeNo"], "operator": CONFIG["operator"],
             "isDummy": not hs,
-            "sources": CONFIG["sources"],
+            "sources": {**CONFIG["sources"], "turnarounds": source},
             "sampleDates": dates,
         },
         "headwayMin": CONFIG["headwayMin"],
@@ -405,6 +434,7 @@ def main():
         "stops": stops,
         "segments": segments,
         "scopes": scopes,
+        "turnarounds": turns,
         "hourlySegments": hs,
         "hourlyBoardings": hb,
         "avgTripM": avg_trip(segments, hs, hb),

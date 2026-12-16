@@ -15,6 +15,8 @@ type Props = {
 };
 
 export default function ResultCard({ title, caption, outcome }: Props) {
+  const net = 'result' in outcome ? outcome.result.netKg : null;
+  const change = net === null || net === 0 ? '변화' : net > 0 ? '증가' : '감축';
   return (
     <section aria-live="polite">
       <h2>{title}</h2>
@@ -28,21 +30,31 @@ export default function ResultCard({ title, caption, outcome }: Props) {
           {outcome.error}
         </p>
       ) : (
-        <dl>
-          <dt>예상 추가 승차</dt>
-          <dd>{display(outcome.result.addedRiders, '건')}</dd>
-          <dt>예상 승용차 운행 감소</dt>
-          <dd>{display(outcome.result.carTripsAvoided, '회')}</dd>
-          <dt>탄소 순감축량</dt>
-          <dd>{display(outcome.result.reducedKg, ' kgCO₂')}</dd>
-          <dt>손익분기 운전자 전환율</dt>
-          <dd>
-            {display(
-              outcome.result.breakEvenRatio === null ? null : 100 * outcome.result.breakEvenRatio,
-              '%',
-            )}
-          </dd>
-        </dl>
+        <>
+          <p>CNG 버스와 중형 휘발유 승용차를 가정한 운행 중 CO₂입니다.</p>
+          <dl>
+            <dt>예상 추가 승차</dt>
+            <dd>{display(outcome.result.addedRiders, '건')}</dd>
+            <dt>예상 승용차 운행 감소</dt>
+            <dd>{display(outcome.result.carTripsAvoided, '회')}</dd>
+            <dt>추가 버스 배출량</dt>
+            <dd>{display(outcome.result.addedBusKg, ' kgCO₂')}</dd>
+            <dt>승용차 배출 감소량</dt>
+            <dd>{display(outcome.result.avoidedCarKg, ' kgCO₂')}</dd>
+            <dt>순배출 {change}</dt>
+            <dd>{display(net === null ? null : Math.abs(net), ' kgCO₂')}</dd>
+            <dt>손익분기 운전자 전환율</dt>
+            <dd>
+              {display(
+                outcome.result.breakEvenRatio === null ? null : 100 * outcome.result.breakEvenRatio,
+                '%',
+              )}
+            </dd>
+          </dl>
+          {outcome.result.breakEvenOver100 && (
+            <p className="result-notice">추가 승객이 모두 운전에서 전환해도 배출량이 늘어납니다.</p>
+          )}
+        </>
       )}
     </section>
   );

@@ -24,19 +24,71 @@ const withTurns: SimulationRoute = {
 };
 
 describe('701번 1차 배차 계산', () => {
-  it('청라 중심부의 평일 8시 수요를 재현하고 탄소 결측을 보존한다', () => {
+  it('청라 중심부 평일 8시의 수요와 CNG 시나리오를 원자료로 검산한다', () => {
     const r = simulate(route, assumptions, scenario);
     expect(r.addedRiders).toBeCloseTo(3.16682, 5);
     expect(r.carTripsAvoided).toBeCloseTo(1.04505, 5);
     expect(r.addedTrips).toBeCloseTo(0.25);
     expect(r.ridershipChangeRate).toBeCloseTo(3.16682 / 299, 6);
-    expect(r.addedBusKg).toBeNull();
-    expect(r.avoidedCarKg).toBeNull();
-    expect(r.breakEvenRatio).toBeNull();
+    const km = (1155 + 659 + 652 + 585 + 918 + 1116 + 965 + 1098) / 1000;
+    const busKg = (0.25 * km * 38.5 * 56100) / 1e6 / 2.02;
+    const carKg = (3.166824237 * 3.544 * 1446.3728 * 23.8 ** -0.5793) / 1000;
+    expect(r.addedBusKm).toBeCloseTo(1.787, 6);
+    expect(r.addedBusKg).toBeCloseTo(busKg, 8);
+    expect(r.avoidedCarKg).toBeCloseTo(carKg * 0.33, 8);
+    expect(r.netKg).toBeCloseTo(busKg - carKg * 0.33, 8);
+    expect(r.afterKg! - r.baselineKg!).toBeCloseTo(r.netKg!, 8);
+    expect(r.breakEvenRatio).toBeCloseTo(busKg / carKg, 8);
+    expect(r.breakEvenOver100).toBe(false);
+    for (const shiftRatio of [0, r.breakEvenRatio!, 1]) {
+      const result = simulate(route, assumptions, { ...scenario, overrides: { shiftRatio } });
+      expect(result.reducedKg).toBeCloseTo(carKg * shiftRatio - busKg, 8);
+      expect(result.breakEvenRatio).toBe(r.breakEvenRatio);
+    }
+  });
+
+  it('24시간을 중복 없이 분류하고 중형 휘발유 저속식의 상한을 제외한다', () => {
+    const a = structuredClone(assumptions);
+    const periods = a.carSpeedHours.value!;
+    expect(
+      Object.values(periods)
+        .flat()
+        .sort((x, y) => x - y),
+    ).toEqual(Array.from({ length: 24 }, (_, i) => i));
+    expect(periods.amPeak).toEqual([7, 8]);
+    expect(periods.offPeak).toEqual([11, 12, 13, 14]);
+    expect(periods.pmPeak).toEqual([18, 19]);
+    a.carSpeedKmh.value!.amPeak = 65.4;
+    expect(simulate(route, a, scenario).avoidedCarKg).toBeNull();
+    a.carSpeedKmh.value!.amPeak = 65.39;
+    expect(simulate(route, a, scenario).avoidedCarKg).toBeGreaterThan(0);
+  });
+
+  it('연료·계수·회차 자료가 없으면 영향을 받은 단계만 미산출이다', () => {
+    const a = structuredClone(assumptions);
+    for (const partial of [
+      { ...route, vehicleFuel: null },
+      { ...route, turnarounds: [] },
+    ]) {
+      const r = simulate(partial, a, scenario);
+      expect(r.addedBusKg).toBeNull();
+      expect(r.avoidedCarKg).toBeGreaterThan(0);
+      expect(r.breakEvenRatio).toBeNull();
+    }
+    a.carEmissionFactor.value = null;
+    expect(simulate(route, a, scenario).addedBusKg).toBeGreaterThan(0);
+    a.busEmissionFactor.value = null;
+    const missing = simulate(route, a, scenario);
+    expect(missing.avoidedCarKg).toBeNull();
+    expect(missing.addedBusKg).toBeNull();
+    expect(missing.netKg).toBeNull();
+    expect(missing.addedRiders).toBeCloseTo(3.16682, 5);
   });
 
   it('한 방향만 영업하는 추가편의 공차 복귀와 양 끝 연결 거리를 한 번씩 센다', () => {
-    const r = simulate(withTurns, assumptions, outbound);
+    const r = simulate(route, assumptions, outbound);
+    expect(r.breakEvenRatio).toBeCloseTo(1.44192946, 7);
+    expect(r.breakEvenOver100).toBe(true);
     expect(r.addedTrips).toBe(1);
     expect(r.addedBusKm).toBeCloseTo((652 + 965 + 585 + 1992) / 1000);
     expect(r.addedRiders).toBeCloseTo(3.80569, 5);
@@ -95,6 +147,7 @@ describe('701번 1차 배차 계산', () => {
       table: [{ minKmh: 20, maxKmh: 25, gPerKm: 200 }],
     };
     const bus = { ...withTurns, vehicleFuel: 'cng' as const };
+    a.carSpeedHours.value = null;
     const missing = simulate(bus, a, outbound);
     expect(missing.currentBusKg).toBeCloseTo(5 * 0.652 * 1.47);
     expect(missing.addedBusKg).toBeNull();
