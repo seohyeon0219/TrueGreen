@@ -1447,9 +1447,6 @@ details[open] .ap-name::before {
   margin-bottom: 0;
 }
 
-.ap-status strong {
-  color: var(--ink);
-}
 
 .ap-source a {
   color: var(--green);
