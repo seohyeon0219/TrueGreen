@@ -50,8 +50,15 @@ const RESULTS_KEY = 'truegreen.resultsWidth';
 // 지도 칸이 너무 좁아지지 않게 결과 창은 화면의 절반까지만 넓힌다
 const resultsMax = () => Math.max(RESULTS_MIN, Math.round(window.innerWidth * 0.5));
 
+// 사생활 보호 모드처럼 저장소를 막은 브라우저에서는 localStorage가 예외를 던진다.
+// 그때는 저장 없이 기본 너비로 동작한다
 function savedResultsWidth() {
-  const saved = Number(localStorage.getItem(RESULTS_KEY));
+  let saved = NaN;
+  try {
+    saved = Number(localStorage.getItem(RESULTS_KEY));
+  } catch {
+    return RESULTS_W;
+  }
   return Number.isFinite(saved) && saved >= RESULTS_MIN ? Math.min(saved, resultsMax()) : RESULTS_W;
 }
 
@@ -60,7 +67,11 @@ export default function App() {
   const [resultsWidth, setResultsWidth] = useState(savedResultsWidth);
   const [maxWidth, setMaxWidth] = useState(resultsMax);
   useEffect(() => {
-    localStorage.setItem(RESULTS_KEY, String(resultsWidth));
+    try {
+      localStorage.setItem(RESULTS_KEY, String(resultsWidth));
+    } catch {
+      // 저장하지 못해도 이번 화면에서는 끈 너비를 그대로 쓴다
+    }
   }, [resultsWidth]);
   // 창을 줄이면 결과 창이 지도를 밀어내지 않게 상한을 다시 잰다
   useEffect(() => {
