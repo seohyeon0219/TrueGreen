@@ -268,7 +268,12 @@ export default function MapView({
                     eventHandlers={
                       onStopClick
                         ? {
-                            click: () => onStopClick(s.seq),
+                            // 시작·끝 이름표 클릭도 이 원으로 전달되므로(Leaflet 툴팁의 이벤트 부모), 이름표에서 온 클릭은 무시한다
+                            click: (e) => {
+                              const target = e.originalEvent?.target as Element | null;
+                              if (target?.closest('.leaflet-tooltip')) return;
+                              onStopClick(s.seq);
+                            },
                           }
                         : undefined
                     }
@@ -278,7 +283,7 @@ export default function MapView({
                       direction="top"
                       offset={[0, -8]}
                       permanent={end !== null}
-                      // 이름표를 눌러도 아래 지도(빈 곳 → 선택 초기화)나 선(→ 상세)으로 클릭이 새지 않게 한다
+                      // 이름표를 눌러도 아래 지도(빈 곳 → 선택 초기화)나 선으로 클릭이 새지 않게 하고, 눌러도 아무 일이 없다
                       interactive={end !== null}
                       className={end ? 'stop-label' : undefined}
                     >
