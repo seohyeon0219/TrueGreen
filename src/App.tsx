@@ -2,7 +2,7 @@ import route from './data/route.json';
 import assumptions from './data/assumptions.json';
 import { useMemo, useState } from 'react';
 import { simulate } from './lib/simulate';
-import { formatHour } from './lib/congestion';
+import { formatHour, type CongestionMetric } from './lib/congestion';
 import {
   clampHeadway,
   completeRange,
@@ -25,10 +25,10 @@ import AssumptionPanel from './components/AssumptionPanel';
 const ROUTE = route as RouteData;
 const ASSUMPTIONS = assumptions as Assumptions;
 
-// 처음 화면: README 예시 화면과 같은 청라 중심부 평일 08시.
+// 처음 화면: 노선 전체, 평일 08시.
 // 목표 배차 시작값은 assumptions.json 규칙대로 지금 배차(가장 긴 H0)로 둔다.
 function initialInput(): ScenarioInput {
-  const base = { dayType: 'weekday', hour: 8, scopeId: 'cheongna-core', stopRange: null } as const;
+  const base = { dayType: 'weekday', hour: 8, scopeId: 'all', stopRange: null } as const;
   const range = headwayRange(
     ASSUMPTIONS,
     currentHeadways(ROUTE, base.dayType, base.hour, base.scopeId),
@@ -61,8 +61,12 @@ export default function App() {
   }, [input]);
 
   const scope = ROUTE.scopes.find((s) => s.id === input.scopeId);
+  // 적용 구간. 직접 고르기에서 끝을 아직 안 골랐으면 흐리게 할 기준이 없으니 비워 둔다
   const activeSegments = useMemo(
-    () => new Set(selectedSegments(ROUTE, input.scopeId, input.stopRange).map((s) => s.idx)),
+    () =>
+      input.stopRange && !completeRange(input.stopRange)
+        ? undefined
+        : new Set(selectedSegments(ROUTE, input.scopeId, input.stopRange).map((s) => s.idx)),
     [input.scopeId, input.stopRange],
   );
   const stopName = (seq: number) => ROUTE.stops.find((s) => s.seq === seq)?.name ?? '';
@@ -72,6 +76,22 @@ export default function App() {
     : input.stopRange
       ? '직접 고른 구간'
       : (scope?.label ?? '');
+
+  // 지도 색으로 쓸 값. 지도와 아래 혼잡도 차트가 함께 쓴다
+  const [metric, setMetric] = useState<CongestionMetric>('onboard');
+  const setHour = (hour: number) =>
+    setInput((prev) => updateInput(ROUTE, ASSUMPTIONS, prev, { hour }));
+  const pickedDir =
+    picked && activeSegments
+      ? (ROUTE.segments.find((s) => s.idx === [...activeSegments][0])?.dir ?? null)
+      : null;
+  const clearStops = () => {
+    if (!input.stopRange || (input.stopRange.fromSeq === null && input.stopRange.toSeq === null))
+      return;
+    setInput((prev) =>
+      updateInput(ROUTE, ASSUMPTIONS, prev, { stopRange: { fromSeq: null, toSeq: null } }),
+    );
+  };
 
   // 지도에서 정류장을 누르면 '직접 고르기'로 바뀌고 시작·끝을 차례로 정한다
   const onStopClick = (seq: number) => {
@@ -106,25 +126,24 @@ export default function App() {
           route={ROUTE}
           dayType={input.dayType}
           hour={input.hour}
-          onHourChange={(hour) =>
-            setInput((prev) => updateInput(ROUTE, ASSUMPTIONS, prev, { hour }))
-          }
+          onHourChange={setHour}
           activeSegments={activeSegments}
           highlightSegments={picked ? activeSegments : undefined}
           selectedStops={input.stopRange}
           onStopClick={onStopClick}
-          onBlankClick={() => {
-            if (
-              !input.stopRange ||
-              (input.stopRange.fromSeq === null && input.stopRange.toSeq === null)
-            )
-              return;
-            setInput((prev) =>
-              updateInput(ROUTE, ASSUMPTIONS, prev, { stopRange: { fromSeq: null, toSeq: null } }),
-            );
-          }}
+          metric={metric}
+          onMetricChange={setMetric}
+          onClearStops={clearStops}
         />
-        <CongestionChart />
+        <CongestionChart
+          route={ROUTE}
+          dayType={input.dayType}
+          hour={input.hour}
+          onHourChange={setHour}
+          metric={metric}
+          highlightSegments={picked ? activeSegments : undefined}
+          pickedDir={pickedDir}
+        />
       </main>
 
       {/* 오른쪽: 결과 */}

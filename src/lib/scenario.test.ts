@@ -12,6 +12,7 @@ import {
   pickStop,
   rangeSegments,
   stopSiblings,
+  stopPlaces,
   completeRange,
   toScenario,
   updateInput,
@@ -165,6 +166,22 @@ describe('시작·끝 정류장 직접 고르기', () => {
     expect(pickStop(data, { fromSeq: 15, toSeq: null }, 1)).toEqual({ fromSeq: 15, toSeq: 20 });
     // 같은 정류장을 다시 누르면 시작 그대로
     expect(pickStop(data, { fromSeq: 8, toSeq: null }, 8)).toEqual({ fromSeq: 8, toSeq: null });
+  });
+
+  it('드롭다운 장소: 상행·하행 짝을 한 장소로 묶고, 어떤 두 장소든 한 방향으로 이어진다', () => {
+    const places = stopPlaces(data);
+    expect(places).toHaveLength(10);
+    expect(places[0]).toMatchObject({ seq: 1, members: [1, 20] });
+    for (const from of places) {
+      const start = pickStop(data, null, from.seq)!;
+      for (const to of places) {
+        if (to === from) continue;
+        const next = pickStop(data, start, to.seq)!;
+        // 끝이 시작보다 앞쪽이면 반대 방향으로 이어져 구간이 0개가 되지 않는다
+        expect(next.toSeq).not.toBeNull();
+        expect(rangeSegments(data, completeRange(next)!)?.length).toBeGreaterThan(0);
+      }
+    }
   });
 
   it('시작만 고른 상태에서는 계산 대상 구간이 없다', () => {

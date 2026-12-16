@@ -201,7 +201,8 @@ button {
 .map-view {
   display: flex;
   flex-direction: column;
-  flex: 1;
+  /* 표를 펼치면 카드가 그만큼 길어지고, 줄어들어 아래가 잘리지 않게 한다 */
+  flex: 1 0 auto;
   min-height: 520px;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -260,9 +261,9 @@ button {
   background: #e9ece9;
 }
 
-/* 배경 지도를 흐리게 해서 노선 색이 먼저 보이게 한다 */
+/* 배경 지도는 컬러로 두되 채도를 조금 낮춰 파란 노선 색이 먼저 보이게 한다 */
 .base-tiles {
-  filter: grayscale(1) contrast(0.85) brightness(1.06);
+  filter: saturate(0.6) contrast(0.9) brightness(1.05);
 }
 
 .leaflet-interactive {
@@ -403,6 +404,15 @@ button {
   color: var(--ink-2);
 }
 
+/* 가장 붐비는 구간: 값 아래 줄에 구간 이름 */
+.segment-detail dd.detail-max span {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-2);
+  word-break: keep-all;
+}
+
 .hour-bars {
   margin: 0;
 }
@@ -455,6 +465,17 @@ button {
   color: var(--ink-2);
 }
 
+.map-table-scroll {
+  overflow-x: auto;
+}
+
+/* 구간 이름이 너무 좁아지지 않게 해서, 그보다 좁은 화면에서는 표를 가로로 스크롤한다 */
+/* 두 번째 칸이 구간 이름(첫 칸은 상행/하행) */
+.map-table td:nth-child(2) {
+  min-width: 160px;
+  word-break: keep-all;
+}
+
 .map-table table {
   width: 100%;
   border-collapse: collapse;
@@ -469,11 +490,8 @@ button {
 
 .map-table .num {
   text-align: right;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
-}
-
-.map-table tbody tr {
-  cursor: pointer;
 }
 
 .map-table thead th {
@@ -761,7 +779,6 @@ button {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  cursor: pointer;
 }
 
 .stop-select select:hover:not(:disabled) {
@@ -786,4 +803,171 @@ button {
 
 .leaflet-tooltip-top.stop-label::before {
   border-top-color: #0e3d7e;
+}
+
+/* 시간대별 구간 혼잡도 차트 */
+.app-main > section.congestion-chart {
+  color: var(--ink);
+}
+
+.chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.chart-head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.chart-sub {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 12px 0 8px;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.chart-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chart-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+}
+
+/* 운행은 했지만 값이 비어 있는 칸: 빗금. 운행 자체가 없는 칸: 빈 칸 */
+.chart-swatch-nodata,
+.heatmap-cell.is-nodata {
+  background: repeating-linear-gradient(135deg, #aab3ae 0 2px, #f1f3f2 2px 5px);
+}
+
+.chart-swatch-none,
+.heatmap-cell.is-none {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.chart-note {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.heatmap-scroll {
+  overflow-x: auto;
+}
+
+.heatmap {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  min-width: 560px;
+  padding: 4px 4px 4px 0;
+}
+
+.heatmap-corner {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.heatmap-hour {
+  padding: 0 0 2px;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.heatmap-hour:hover {
+  color: var(--ink);
+}
+
+.heatmap-hour.is-current {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.heatmap-label {
+  overflow: hidden;
+  padding: 0 8px 0 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  line-height: 22px;
+  text-align: left;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.heatmap-label.is-muted {
+  color: var(--ink-2);
+}
+
+.heatmap-cell {
+  height: 22px;
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.heatmap-cell.is-muted {
+  opacity: 0.25;
+}
+
+.heatmap-cell:hover {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+  position: relative;
+  z-index: 1;
+}
+
+.heatmap-frame {
+  pointer-events: none;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  margin: -3px;
+  z-index: 2;
+}
+
+.heatmap-tip {
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 9px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgb(36 48 43 / 15%);
+  font-size: 12px;
+  color: var(--ink-2);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.heatmap-tip strong {
+  color: var(--ink);
 }
