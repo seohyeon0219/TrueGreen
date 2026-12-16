@@ -239,7 +239,7 @@ export default function ScenarioPanel({ route, assumptions, value, onChange }: P
           <strong>
             {pct(typicalLow)}~{pct(typicalHigh)}
           </strong>
-          예요(TCRP Report 95). 701번 실측값은 아직 없어요.
+          예요(TCRP Report 95).
         </Hint>
       </Field>
     </section>
