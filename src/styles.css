@@ -1298,3 +1298,60 @@ button {
   margin: 0;
   color: var(--ink-2);
 }
+
+/* ─────────────── 지도 | 결과 경계 끌기 ─────────────── */
+
+/* 결과 칸 왼쪽 끝에 겹쳐 놓는다. 결과 칸이 스크롤돼도 따라 움직이지 않는다 */
+.pane-resizer {
+  grid-area: results;
+  justify-self: start;
+  z-index: 500;
+  width: 10px;
+  margin-left: -5px;
+  cursor: col-resize;
+  touch-action: none;
+  position: relative;
+}
+
+.pane-resizer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 2px;
+  background: transparent;
+  transition: background-color 120ms;
+}
+
+.pane-resizer:hover::after,
+.pane-resizer:focus-visible::after,
+.is-resizing .pane-resizer::after {
+  background: var(--green);
+}
+
+.pane-resizer:focus-visible {
+  outline: none;
+}
+
+/* 끄는 동안 글자가 선택되거나 지도가 포인터를 가로채지 않게 한다 */
+.is-resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
+.is-resizing .app-main {
+  pointer-events: none;
+}
+
+@media (max-width: 1100px) {
+  .pane-resizer {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pane-resizer::after {
+    transition: none;
+  }
+}

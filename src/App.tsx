@@ -1,6 +1,6 @@
 import route from './data/route.json';
 import assumptions from './data/assumptions.json';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { simulate } from './lib/simulate';
 import { breakEvenLine, type BreakEvenLine } from './lib/breakeven';
 import { formatHour, type CongestionMetric } from './lib/congestion';
@@ -22,6 +22,7 @@ import ScenarioPanel from './components/ScenarioPanel';
 import ResultCard, { type Outcome } from './components/ResultCard';
 import BreakEvenChart from './components/BreakEvenChart';
 import AssumptionPanel from './components/AssumptionPanel';
+import PaneResizer from './components/PaneResizer';
 
 const ROUTE = route as RouteData;
 const ASSUMPTIONS = assumptions as Assumptions;
@@ -42,8 +43,32 @@ function initialInput(): ScenarioInput {
   };
 }
 
+// 결과 창 너비 (px). styles.css의 --results-w 기본값과 같다
+const RESULTS_W = 352;
+const RESULTS_MIN = 300;
+const RESULTS_KEY = 'truegreen.resultsWidth';
+// 지도 칸이 너무 좁아지지 않게 결과 창은 화면의 절반까지만 넓힌다
+const resultsMax = () => Math.max(RESULTS_MIN, Math.round(window.innerWidth * 0.5));
+
+function savedResultsWidth() {
+  const saved = Number(localStorage.getItem(RESULTS_KEY));
+  return Number.isFinite(saved) && saved >= RESULTS_MIN ? Math.min(saved, resultsMax()) : RESULTS_W;
+}
+
 export default function App() {
   const [input, setInput] = useState<ScenarioInput>(initialInput);
+  const [resultsWidth, setResultsWidth] = useState(savedResultsWidth);
+  const [maxWidth, setMaxWidth] = useState(resultsMax);
+  useEffect(() => {
+    localStorage.setItem(RESULTS_KEY, String(resultsWidth));
+  }, [resultsWidth]);
+  // 창을 줄이면 결과 창이 지도를 밀어내지 않게 상한을 다시 잰다
+  useEffect(() => {
+    const onResize = () => setMaxWidth(resultsMax());
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  const shownWidth = Math.min(resultsWidth, maxWidth);
 
   const outcome = useMemo((): Outcome => {
     // 직접 고르기에서 끝 정류장을 아직 고르지 않았으면 계산하지 않는다
@@ -145,7 +170,7 @@ export default function App() {
       : `${when}, 목표 배차 ${input.newHeadwayMin.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}분, 전환율 ${Math.round(input.shiftRatio * 100)}%, ${input.addedBusFuel === 'electric' ? '전기버스' : 'CNG 버스'} 증차, 해당 요일 1일 기준`;
 
   return (
-    <div className="app">
+    <div className="app" style={{ '--results-w': `${shownWidth}px` } as React.CSSProperties}>
       <header className="app-header">
         <h1>
           TrueGreen <span>· {route.meta.routeNo}번 배차 시뮬레이터</span>
@@ -184,6 +209,14 @@ export default function App() {
           pickedDir={pickedDir}
         />
       </main>
+
+      <PaneResizer
+        width={shownWidth}
+        min={RESULTS_MIN}
+        max={maxWidth}
+        defaultWidth={RESULTS_W}
+        onChange={setResultsWidth}
+      />
 
       {/* 오른쪽: 결과 */}
       <aside className="app-results" aria-label="계산 결과">
