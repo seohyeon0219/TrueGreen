@@ -373,7 +373,8 @@ def build_boardings(stops, hourly_segments, dates):
                 notes.append(f"승차 정류장 이름 불일치: {i + 1}번째 '{r['n']}' ≠ '{s['name']}'")
                 continue
             for h in range(24):
-                if r["v"][h]:
+                # 0도 관측값이다. 빠뜨리면 simulate가 결측으로 보고 그 시간 전체를 미산출로 만든다
+                if r["v"][h] is not None:
                     out.append({"dayType": t, "hour": h, "stopSeq": s["seq"], "boardings": round(r["v"][h], 1)})
     return out
 
