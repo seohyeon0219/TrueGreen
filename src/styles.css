@@ -1358,8 +1358,7 @@ button {
 
 /* ─────────────── 가정값 패널 ─────────────── */
 
-.ap-list,
-.ap-simplified {
+.ap-list {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1454,30 +1453,6 @@ details[open] .ap-name::before {
 
 .ap-source a {
   color: var(--green);
-}
-
-.app-results .ap-subhead {
-  margin: 18px 0 6px;
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.ap-simplified li {
-  position: relative;
-  padding: 4px 0 4px 12px;
-  font-size: 13px;
-  color: var(--ink-2);
-  line-height: 1.5;
-}
-
-.ap-simplified li::before {
-  content: '';
-  position: absolute;
-  left: 2px;
-  top: 0.95em;
-  width: 4px;
-  height: 4px;
-  background: var(--line-strong);
 }
 
 @media (prefers-reduced-motion: reduce) {

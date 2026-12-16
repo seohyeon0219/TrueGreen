@@ -207,20 +207,6 @@ export default function AssumptionPanel({
           </li>
         ))}
       </ul>
-
-      <h3 className="ap-subhead">단순하게 본 점</h3>
-      <ul className="ap-simplified">
-        <li>버스 배출계수는 속도·승객 수와 상관없이 1km당 같은 값을 써요.</li>
-        <li>운전을 그만둔 승객 한 명이 승용차 한 번 운행을 줄인다고 봐요(동승자 없음).</li>
-        <li>승용차가 달렸을 거리는 버스 승차거리와 같다고 봐요.</li>
-        <li>
-          지금 배차는 각 방향 첫 구간의 시간당 운행횟수로 정하고, 새 승객은 바꾼 그 시간에만
-          생긴다고 봐요.
-        </li>
-        <li>
-          CNG 버스와 승용차는 달릴 때 나오는 CO₂만 세고, 전기버스는 발전할 때 나오는 CO₂를 세요.
-        </li>
-      </ul>
     </section>
   );
 }
