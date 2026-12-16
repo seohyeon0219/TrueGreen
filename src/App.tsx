@@ -2,6 +2,7 @@ import route from './data/route.json';
 import assumptions from './data/assumptions.json';
 import { useMemo, useState } from 'react';
 import { simulate } from './lib/simulate';
+import { breakEvenLine, type BreakEvenLine } from './lib/breakeven';
 import { formatHour, type CongestionMetric } from './lib/congestion';
 import {
   clampHeadway,
@@ -80,6 +81,23 @@ export default function App() {
       return { error: e instanceof Error ? e.message : '계산할 수 없는 조건이에요.' };
     }
   }, [input]);
+
+  // 손익분기 차트: 고른 연료와 비교용 다른 연료의 전환율-순감축 직선
+  const breakEvenLines = useMemo((): BreakEvenLine[] => {
+    if (!('result' in outcome)) return [];
+    const scenario = toScenario(input);
+    return (['cng', 'electric'] as const)
+      .map((fuel) => breakEvenLine(route as SimulationRoute, ASSUMPTIONS, scenario, fuel))
+      .filter((l): l is BreakEvenLine => l !== null);
+  }, [input, outcome]);
+  const breakEvenEmpty =
+    'notice' in outcome
+      ? outcome.notice
+      : 'error' in outcome
+        ? outcome.error
+        : outcome.result.addedTrips === 0
+          ? '목표 배차를 지금보다 줄이면 그려요.'
+          : '배출량을 계산할 자료가 부족해 그리지 못했어요.';
 
   const scope = ROUTE.scopes.find((s) => s.id === input.scopeId);
   // 적용 구간. 직접 고르기에서 끝을 아직 안 골랐으면 흐리게 할 기준이 없으니 비워 둔다
@@ -177,7 +195,17 @@ export default function App() {
           shiftRatio={input.shiftRatio}
           addedBusFuel={input.addedBusFuel}
         />
-        <BreakEvenChart />
+        <BreakEvenChart
+          lines={breakEvenLines}
+          fuel={input.addedBusFuel}
+          shiftRatio={input.shiftRatio}
+          typical={
+            ASSUMPTIONS.shiftRatio.value
+              ? [ASSUMPTIONS.shiftRatio.value[0], ASSUMPTIONS.shiftRatio.value[1]]
+              : null
+          }
+          emptyText={breakEvenEmpty}
+        />
         <AssumptionPanel />
       </aside>
     </div>

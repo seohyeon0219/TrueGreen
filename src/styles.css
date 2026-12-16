@@ -1157,3 +1157,144 @@ button {
     transition: none;
   }
 }
+
+/* ─────────────── 손익분기 차트 ─────────────── */
+
+.be-figure {
+  margin: 4px 0 0;
+}
+
+.be-figure svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  font-family: inherit;
+}
+
+.be-gain {
+  fill: var(--green-tint);
+  opacity: 0.55;
+}
+
+.be-typical {
+  fill: var(--ink);
+  opacity: 0.045;
+}
+
+.be-typical-label {
+  font-size: 10px;
+  fill: var(--ink-2);
+}
+
+.be-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.be-zero {
+  stroke: var(--line-strong);
+  stroke-width: 1.25;
+}
+
+.be-tick,
+.be-side {
+  font-size: 10.5px;
+  fill: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.be-main line {
+  stroke: var(--green);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.be-main text {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--green);
+}
+
+.be-other line {
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.be-other text {
+  font-size: 11px;
+  fill: var(--ink-2);
+}
+
+.be-cross line {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.be-cross text {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.be-now line {
+  stroke: var(--ink);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+}
+
+.be-now circle {
+  fill: var(--surface);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.be-now text {
+  font-size: 11.5px;
+  font-weight: 700;
+  fill: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.be-figure figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.be-figure figcaption span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.be-figure figcaption strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.be-key {
+  display: inline-block;
+  width: 16px;
+  height: 0;
+  border-top: 2.5px solid var(--green);
+}
+
+.be-key-other {
+  border-top: 1.5px dashed var(--line-strong);
+}
+
+.app-results .be-figure .be-unit {
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.app-results .be-empty {
+  margin: 0;
+  color: var(--ink-2);
+}
