@@ -1355,3 +1355,133 @@ button {
     transition: none;
   }
 }
+
+/* ─────────────── 가정값 패널 ─────────────── */
+
+.ap-list,
+.ap-simplified {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ap-list li {
+  border-top: 1px solid var(--line);
+}
+
+.ap-list summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1px 12px;
+  padding: 9px 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.ap-list summary::-webkit-details-marker {
+  display: none;
+}
+
+.ap-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+/* 펼침 표시: 이름 앞의 작은 삼각형 */
+.ap-name::before {
+  content: '';
+  flex: none;
+  width: 0;
+  height: 0;
+  border-left: 5px solid var(--line-strong);
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  transition: transform 120ms;
+}
+
+details[open] .ap-name::before {
+  transform: rotate(90deg);
+}
+
+.ap-provisional {
+  padding: 0 5px;
+  border: 1px solid #c9a227;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #7a5c00;
+  background: #fbf4dc;
+}
+
+.ap-value {
+  font-size: 14px;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ap-why {
+  grid-column: 1 / -1;
+  padding-left: 11px;
+  font-size: 12px;
+  color: var(--ink-2);
+  line-height: 1.45;
+}
+
+.ap-source {
+  margin: 0 0 10px 11px;
+  padding: 8px 10px;
+  background: var(--page);
+  font-size: 12px;
+}
+
+.app-results .ap-source p {
+  margin: 0 0 6px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.app-results .ap-source p:last-child {
+  margin-bottom: 0;
+}
+
+.ap-status strong {
+  color: var(--ink);
+}
+
+.ap-source a {
+  color: var(--green);
+}
+
+.app-results .ap-subhead {
+  margin: 18px 0 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ap-simplified li {
+  position: relative;
+  padding: 4px 0 4px 12px;
+  font-size: 13px;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+
+.ap-simplified li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 0.95em;
+  width: 4px;
+  height: 4px;
+  background: var(--line-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ap-name::before {
+    transition: none;
+  }
+}

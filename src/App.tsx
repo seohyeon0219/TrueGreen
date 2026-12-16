@@ -239,7 +239,21 @@ export default function App() {
           }
           emptyText={breakEvenEmpty}
         />
-        <AssumptionPanel />
+        <AssumptionPanel
+          assumptions={ASSUMPTIONS}
+          route={ROUTE}
+          dayType={input.dayType}
+          hour={input.hour}
+          addedBusFuel={input.addedBusFuel}
+          shiftRatio={input.shiftRatio}
+          headways={currentHeadways(
+            ROUTE,
+            input.dayType,
+            input.hour,
+            input.scopeId,
+            input.stopRange,
+          )}
+        />
       </aside>
     </div>
   );
