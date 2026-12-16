@@ -1,6 +1,6 @@
 // 시나리오 입력 패널용 도우미. 계산(simulate.ts)은 건드리지 않고,
 // 슬라이더 범위와 안내 문구에 필요한 값만 route.json·assumptions.json에서 읽는다.
-import type { Assumptions, DayType, RouteData, Scenario } from './types';
+import type { AddedBusFuel, Assumptions, DayType, RouteData, Scenario } from './types';
 
 export type StopRange = { fromSeq: number; toSeq: number };
 
@@ -26,6 +26,8 @@ export type ScenarioInput = {
   // 지금 배차를 알 수 없는 동안에도 사용자의 선택을 기억하려고 따로 둔다. 없으면 값으로 판단한다.
   headwayIsCurrent?: boolean;
   shiftRatio: number;
+  // 늘리는 버스의 연료. 기존 운행은 항상 노선 대표 연료(CNG)
+  addedBusFuel: AddedBusFuel;
 };
 
 export type DirectionHeadway = {
@@ -253,6 +255,7 @@ export function toScenario(input: ScenarioInput): Scenario {
     hours: [input.hour],
     scopeId: input.scopeId,
     newHeadwayMin: input.newHeadwayMin,
+    addedBusFuel: input.addedBusFuel,
     overrides: { shiftRatio: input.shiftRatio },
     ...(completeRange(input.stopRange) ? { stopRange: completeRange(input.stopRange)! } : {}),
   };

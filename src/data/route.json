@@ -407,6 +407,16 @@
     },
     {
       "dayType": "weekday",
+      "hour": 1,
+      "segmentIdx": 0,
+      "onboard": 0,
+      "trips": 0.0,
+      "runTimeSec": null,
+      "avgLoad": null,
+      "speedKmh": null
+    },
+    {
+      "dayType": "weekday",
       "hour": 4,
       "segmentIdx": 0,
       "onboard": 0.9,
@@ -614,6 +624,16 @@
       "runTimeSec": 138,
       "avgLoad": 10.0,
       "speedKmh": 34.5
+    },
+    {
+      "dayType": "weekday",
+      "hour": 1,
+      "segmentIdx": 1,
+      "onboard": 0,
+      "trips": 0.0,
+      "runTimeSec": null,
+      "avgLoad": null,
+      "speedKmh": null
     },
     {
       "dayType": "weekday",
@@ -827,6 +847,16 @@
     },
     {
       "dayType": "weekday",
+      "hour": 1,
+      "segmentIdx": 2,
+      "onboard": 0,
+      "trips": 0.0,
+      "runTimeSec": null,
+      "avgLoad": null,
+      "speedKmh": null
+    },
+    {
+      "dayType": "weekday",
       "hour": 4,
       "segmentIdx": 2,
       "onboard": 1.4,
@@ -1034,6 +1064,16 @@
       "runTimeSec": 121,
       "avgLoad": 8.7,
       "speedKmh": 14.8
+    },
+    {
+      "dayType": "weekday",
+      "hour": 1,
+      "segmentIdx": 3,
+      "onboard": 0,
+      "trips": 0.0,
+      "runTimeSec": null,
+      "avgLoad": null,
+      "speedKmh": null
     },
     {
       "dayType": "weekday",
@@ -1247,6 +1287,16 @@
     },
     {
       "dayType": "weekday",
+      "hour": 1,
+      "segmentIdx": 4,
+      "onboard": 0,
+      "trips": 0.0,
+      "runTimeSec": null,
+      "avgLoad": null,
+      "speedKmh": null
+    },
+    {
+      "dayType": "weekday",
       "hour": 4,
       "segmentIdx": 4,
       "onboard": 1.6,
@@ -1454,6 +1504,16 @@
       "runTimeSec": 118,
       "avgLoad": 7.1,
       "speedKmh": 35.2
+    },
+    {
+      "dayType": "weekday",
+      "hour": 1,
+      "segmentIdx": 5,
+      "onboard": 0,
+      "trips": 0.0,
+      "runTimeSec": null,
+      "avgLoad": null,
+      "speedKmh": null
     },
     {
       "dayType": "weekday",
@@ -1667,6 +1727,16 @@
     },
     {
       "dayType": "weekday",
+      "hour": 1,
+      "segmentIdx": 6,
+      "onboard": 0,
+      "trips": 0.0,
+      "runTimeSec": null,
+      "avgLoad": null,
+      "speedKmh": null
+    },
+    {
+      "dayType": "weekday",
       "hour": 4,
       "segmentIdx": 6,
       "onboard": 3.7,
@@ -1874,6 +1944,16 @@
       "runTimeSec": 161,
       "avgLoad": 2.8,
       "speedKmh": 14.6
+    },
+    {
+      "dayType": "weekday",
+      "hour": 1,
+      "segmentIdx": 7,
+      "onboard": 0,
+      "trips": 0.0,
+      "runTimeSec": null,
+      "avgLoad": null,
+      "speedKmh": null
     },
     {
       "dayType": "weekday",
@@ -4277,6 +4357,16 @@
     },
     {
       "dayType": "weekday",
+      "hour": 0,
+      "segmentIdx": 18,
+      "onboard": null,
+      "trips": 0.0,
+      "runTimeSec": null,
+      "avgLoad": null,
+      "speedKmh": null
+    },
+    {
+      "dayType": "weekday",
       "hour": 1,
       "segmentIdx": 18,
       "onboard": null,
@@ -4497,6 +4587,16 @@
     },
     {
       "dayType": "holiday",
+      "hour": 1,
+      "segmentIdx": 0,
+      "onboard": 0,
+      "trips": 0,
+      "runTimeSec": null,
+      "avgLoad": null,
+      "speedKmh": null
+    },
+    {
+      "dayType": "holiday",
       "hour": 4,
       "segmentIdx": 0,
       "onboard": 2.2,
@@ -4704,6 +4804,16 @@
       "runTimeSec": 172,
       "avgLoad": 3.5,
       "speedKmh": 27.7
+    },
+    {
+      "dayType": "holiday",
+      "hour": 1,
+      "segmentIdx": 1,
+      "onboard": 0,
+      "trips": 0,
+      "runTimeSec": null,
+      "avgLoad": null,
+      "speedKmh": null
     },
     {
       "dayType": "holiday",
@@ -4917,6 +5027,16 @@
     },
     {
       "dayType": "holiday",
+      "hour": 1,
+      "segmentIdx": 2,
+      "onboard": 0,
+      "trips": 0,
+      "runTimeSec": null,
+      "avgLoad": null,
+      "speedKmh": null
+    },
+    {
+      "dayType": "holiday",
       "hour": 4,
       "segmentIdx": 2,
       "onboard": 2.4,
@@ -5124,6 +5244,16 @@
       "runTimeSec": 142,
       "avgLoad": 3.5,
       "speedKmh": 12.6
+    },
+    {
+      "dayType": "holiday",
+      "hour": 1,
+      "segmentIdx": 3,
+      "onboard": 0,
+      "trips": 0,
+      "runTimeSec": null,
+      "avgLoad": null,
+      "speedKmh": null
     },
     {
       "dayType": "holiday",
@@ -5337,6 +5467,16 @@
     },
     {
       "dayType": "holiday",
+      "hour": 1,
+      "segmentIdx": 4,
+      "onboard": 0,
+      "trips": 0,
+      "runTimeSec": null,
+      "avgLoad": null,
+      "speedKmh": null
+    },
+    {
+      "dayType": "holiday",
       "hour": 4,
       "segmentIdx": 4,
       "onboard": 2.8,
@@ -5544,6 +5684,16 @@
       "runTimeSec": 116,
       "avgLoad": 3.0,
       "speedKmh": 35.8
+    },
+    {
+      "dayType": "holiday",
+      "hour": 1,
+      "segmentIdx": 5,
+      "onboard": 0,
+      "trips": 0,
+      "runTimeSec": null,
+      "avgLoad": null,
+      "speedKmh": null
     },
     {
       "dayType": "holiday",
@@ -5757,6 +5907,16 @@
     },
     {
       "dayType": "holiday",
+      "hour": 1,
+      "segmentIdx": 6,
+      "onboard": 0,
+      "trips": 0,
+      "runTimeSec": null,
+      "avgLoad": null,
+      "speedKmh": null
+    },
+    {
+      "dayType": "holiday",
       "hour": 4,
       "segmentIdx": 6,
       "onboard": 5.6,
@@ -5964,6 +6124,16 @@
       "runTimeSec": 158,
       "avgLoad": 0.5,
       "speedKmh": 14.9
+    },
+    {
+      "dayType": "holiday",
+      "hour": 1,
+      "segmentIdx": 7,
+      "onboard": 0,
+      "trips": 0,
+      "runTimeSec": null,
+      "avgLoad": null,
+      "speedKmh": null
     },
     {
       "dayType": "holiday",
@@ -8367,6 +8537,16 @@
     },
     {
       "dayType": "holiday",
+      "hour": 0,
+      "segmentIdx": 18,
+      "onboard": null,
+      "trips": 0,
+      "runTimeSec": null,
+      "avgLoad": null,
+      "speedKmh": null
+    },
+    {
+      "dayType": "holiday",
       "hour": 1,
       "segmentIdx": 18,
       "onboard": null,
@@ -8585,6 +8765,24 @@
     },
     {
       "dayType": "weekday",
+      "hour": 1,
+      "stopSeq": 1,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 2,
+      "stopSeq": 1,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 3,
+      "stopSeq": 1,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
       "hour": 4,
       "stopSeq": 1,
       "boardings": 1
@@ -8711,6 +8909,30 @@
     },
     {
       "dayType": "weekday",
+      "hour": 1,
+      "stopSeq": 2,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 2,
+      "stopSeq": 2,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 3,
+      "stopSeq": 2,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 4,
+      "stopSeq": 2,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
       "hour": 5,
       "stopSeq": 2,
       "boardings": 0.1
@@ -8732,6 +8954,12 @@
       "hour": 8,
       "stopSeq": 2,
       "boardings": 0.2
+    },
+    {
+      "dayType": "weekday",
+      "hour": 9,
+      "stopSeq": 2,
+      "boardings": 0
     },
     {
       "dayType": "weekday",
@@ -8822,6 +9050,24 @@
       "hour": 0,
       "stopSeq": 3,
       "boardings": 1
+    },
+    {
+      "dayType": "weekday",
+      "hour": 1,
+      "stopSeq": 3,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 2,
+      "stopSeq": 3,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 3,
+      "stopSeq": 3,
+      "boardings": 0
     },
     {
       "dayType": "weekday",
@@ -8951,6 +9197,36 @@
     },
     {
       "dayType": "weekday",
+      "hour": 1,
+      "stopSeq": 4,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 2,
+      "stopSeq": 4,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 3,
+      "stopSeq": 4,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 4,
+      "stopSeq": 4,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 5,
+      "stopSeq": 4,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
       "hour": 6,
       "stopSeq": 4,
       "boardings": 0.3
@@ -9062,6 +9338,24 @@
       "hour": 0,
       "stopSeq": 5,
       "boardings": 1.2
+    },
+    {
+      "dayType": "weekday",
+      "hour": 1,
+      "stopSeq": 5,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 2,
+      "stopSeq": 5,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 3,
+      "stopSeq": 5,
+      "boardings": 0
     },
     {
       "dayType": "weekday",
@@ -9191,6 +9485,24 @@
     },
     {
       "dayType": "weekday",
+      "hour": 1,
+      "stopSeq": 6,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 2,
+      "stopSeq": 6,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 3,
+      "stopSeq": 6,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
       "hour": 4,
       "stopSeq": 6,
       "boardings": 1.1
@@ -9314,6 +9626,24 @@
       "hour": 0,
       "stopSeq": 7,
       "boardings": 2.1
+    },
+    {
+      "dayType": "weekday",
+      "hour": 1,
+      "stopSeq": 7,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 2,
+      "stopSeq": 7,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 3,
+      "stopSeq": 7,
+      "boardings": 0
     },
     {
       "dayType": "weekday",
@@ -9443,6 +9773,24 @@
     },
     {
       "dayType": "weekday",
+      "hour": 1,
+      "stopSeq": 8,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 2,
+      "stopSeq": 8,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 3,
+      "stopSeq": 8,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
       "hour": 4,
       "stopSeq": 8,
       "boardings": 2.4
@@ -9569,6 +9917,24 @@
     },
     {
       "dayType": "weekday",
+      "hour": 1,
+      "stopSeq": 9,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 2,
+      "stopSeq": 9,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 3,
+      "stopSeq": 9,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
       "hour": 4,
       "stopSeq": 9,
       "boardings": 0.4
@@ -9689,9 +10055,45 @@
     },
     {
       "dayType": "weekday",
+      "hour": 0,
+      "stopSeq": 10,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 1,
+      "stopSeq": 10,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 2,
+      "stopSeq": 10,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 3,
+      "stopSeq": 10,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
       "hour": 4,
       "stopSeq": 10,
       "boardings": 0.7
+    },
+    {
+      "dayType": "weekday",
+      "hour": 5,
+      "stopSeq": 10,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 6,
+      "stopSeq": 10,
+      "boardings": 0
     },
     {
       "dayType": "weekday",
@@ -9704,6 +10106,30 @@
       "hour": 8,
       "stopSeq": 10,
       "boardings": 0.1
+    },
+    {
+      "dayType": "weekday",
+      "hour": 9,
+      "stopSeq": 10,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 10,
+      "stopSeq": 10,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 11,
+      "stopSeq": 10,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 12,
+      "stopSeq": 10,
+      "boardings": 0
     },
     {
       "dayType": "weekday",
@@ -9749,6 +10175,12 @@
     },
     {
       "dayType": "weekday",
+      "hour": 20,
+      "stopSeq": 10,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
       "hour": 21,
       "stopSeq": 10,
       "boardings": 0.1
@@ -9776,6 +10208,18 @@
       "hour": 1,
       "stopSeq": 11,
       "boardings": 2.6
+    },
+    {
+      "dayType": "weekday",
+      "hour": 2,
+      "stopSeq": 11,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 3,
+      "stopSeq": 11,
+      "boardings": 0
     },
     {
       "dayType": "weekday",
@@ -9911,6 +10355,18 @@
     },
     {
       "dayType": "weekday",
+      "hour": 2,
+      "stopSeq": 12,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 3,
+      "stopSeq": 12,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
       "hour": 4,
       "stopSeq": 12,
       "boardings": 0.2
@@ -10040,6 +10496,18 @@
       "hour": 1,
       "stopSeq": 13,
       "boardings": 0.7
+    },
+    {
+      "dayType": "weekday",
+      "hour": 2,
+      "stopSeq": 13,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 3,
+      "stopSeq": 13,
+      "boardings": 0
     },
     {
       "dayType": "weekday",
@@ -10175,6 +10643,18 @@
     },
     {
       "dayType": "weekday",
+      "hour": 2,
+      "stopSeq": 14,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 3,
+      "stopSeq": 14,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
       "hour": 4,
       "stopSeq": 14,
       "boardings": 1.6
@@ -10307,6 +10787,18 @@
     },
     {
       "dayType": "weekday",
+      "hour": 2,
+      "stopSeq": 15,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 3,
+      "stopSeq": 15,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
       "hour": 4,
       "stopSeq": 15,
       "boardings": 1.5
@@ -10433,6 +10925,24 @@
     },
     {
       "dayType": "weekday",
+      "hour": 1,
+      "stopSeq": 16,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 2,
+      "stopSeq": 16,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 3,
+      "stopSeq": 16,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
       "hour": 4,
       "stopSeq": 16,
       "boardings": 1.1
@@ -10553,6 +11063,42 @@
     },
     {
       "dayType": "weekday",
+      "hour": 0,
+      "stopSeq": 17,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 1,
+      "stopSeq": 17,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 2,
+      "stopSeq": 17,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 3,
+      "stopSeq": 17,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 4,
+      "stopSeq": 17,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 5,
+      "stopSeq": 17,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
       "hour": 6,
       "stopSeq": 17,
       "boardings": 0.1
@@ -10577,9 +11123,21 @@
     },
     {
       "dayType": "weekday",
+      "hour": 10,
+      "stopSeq": 17,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
       "hour": 11,
       "stopSeq": 17,
       "boardings": 0.1
+    },
+    {
+      "dayType": "weekday",
+      "hour": 12,
+      "stopSeq": 17,
+      "boardings": 0
     },
     {
       "dayType": "weekday",
@@ -10637,9 +11195,39 @@
     },
     {
       "dayType": "weekday",
+      "hour": 22,
+      "stopSeq": 17,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 23,
+      "stopSeq": 17,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
       "hour": 0,
       "stopSeq": 18,
       "boardings": 0.1
+    },
+    {
+      "dayType": "weekday",
+      "hour": 1,
+      "stopSeq": 18,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 2,
+      "stopSeq": 18,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 3,
+      "stopSeq": 18,
+      "boardings": 0
     },
     {
       "dayType": "weekday",
@@ -10763,6 +11351,36 @@
     },
     {
       "dayType": "weekday",
+      "hour": 0,
+      "stopSeq": 19,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 1,
+      "stopSeq": 19,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 2,
+      "stopSeq": 19,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 3,
+      "stopSeq": 19,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
+      "hour": 4,
+      "stopSeq": 19,
+      "boardings": 0
+    },
+    {
+      "dayType": "weekday",
       "hour": 5,
       "stopSeq": 19,
       "boardings": 1
@@ -10880,6 +11498,24 @@
       "hour": 0,
       "stopSeq": 1,
       "boardings": 12.6
+    },
+    {
+      "dayType": "holiday",
+      "hour": 1,
+      "stopSeq": 1,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 2,
+      "stopSeq": 1,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 3,
+      "stopSeq": 1,
+      "boardings": 0
     },
     {
       "dayType": "holiday",
@@ -11003,9 +11639,57 @@
     },
     {
       "dayType": "holiday",
+      "hour": 0,
+      "stopSeq": 2,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 1,
+      "stopSeq": 2,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 2,
+      "stopSeq": 2,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 3,
+      "stopSeq": 2,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 4,
+      "stopSeq": 2,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 5,
+      "stopSeq": 2,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 6,
+      "stopSeq": 2,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
       "hour": 7,
       "stopSeq": 2,
       "boardings": 0.6
+    },
+    {
+      "dayType": "holiday",
+      "hour": 8,
+      "stopSeq": 2,
+      "boardings": 0
     },
     {
       "dayType": "holiday",
@@ -11021,9 +11705,39 @@
     },
     {
       "dayType": "holiday",
+      "hour": 11,
+      "stopSeq": 2,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 12,
+      "stopSeq": 2,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 13,
+      "stopSeq": 2,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
       "hour": 14,
       "stopSeq": 2,
       "boardings": 0.6
+    },
+    {
+      "dayType": "holiday",
+      "hour": 15,
+      "stopSeq": 2,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 16,
+      "stopSeq": 2,
+      "boardings": 0
     },
     {
       "dayType": "holiday",
@@ -11033,9 +11747,21 @@
     },
     {
       "dayType": "holiday",
+      "hour": 18,
+      "stopSeq": 2,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
       "hour": 19,
       "stopSeq": 2,
       "boardings": 2.2
+    },
+    {
+      "dayType": "holiday",
+      "hour": 20,
+      "stopSeq": 2,
+      "boardings": 0
     },
     {
       "dayType": "holiday",
@@ -11060,6 +11786,24 @@
       "hour": 0,
       "stopSeq": 3,
       "boardings": 0.6
+    },
+    {
+      "dayType": "holiday",
+      "hour": 1,
+      "stopSeq": 3,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 2,
+      "stopSeq": 3,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 3,
+      "stopSeq": 3,
+      "boardings": 0
     },
     {
       "dayType": "holiday",
@@ -11183,9 +11927,93 @@
     },
     {
       "dayType": "holiday",
+      "hour": 0,
+      "stopSeq": 4,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 1,
+      "stopSeq": 4,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 2,
+      "stopSeq": 4,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 3,
+      "stopSeq": 4,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 4,
+      "stopSeq": 4,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 5,
+      "stopSeq": 4,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 6,
+      "stopSeq": 4,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
       "hour": 7,
       "stopSeq": 4,
       "boardings": 0.2
+    },
+    {
+      "dayType": "holiday",
+      "hour": 8,
+      "stopSeq": 4,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 9,
+      "stopSeq": 4,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 10,
+      "stopSeq": 4,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 11,
+      "stopSeq": 4,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 12,
+      "stopSeq": 4,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 13,
+      "stopSeq": 4,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 14,
+      "stopSeq": 4,
+      "boardings": 0
     },
     {
       "dayType": "holiday",
@@ -11201,6 +12029,24 @@
     },
     {
       "dayType": "holiday",
+      "hour": 17,
+      "stopSeq": 4,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 18,
+      "stopSeq": 4,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 19,
+      "stopSeq": 4,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
       "hour": 20,
       "stopSeq": 4,
       "boardings": 0.2
@@ -11213,9 +12059,39 @@
     },
     {
       "dayType": "holiday",
+      "hour": 22,
+      "stopSeq": 4,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 23,
+      "stopSeq": 4,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
       "hour": 0,
       "stopSeq": 5,
       "boardings": 0.2
+    },
+    {
+      "dayType": "holiday",
+      "hour": 1,
+      "stopSeq": 5,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 2,
+      "stopSeq": 5,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 3,
+      "stopSeq": 5,
+      "boardings": 0
     },
     {
       "dayType": "holiday",
@@ -11327,6 +12203,12 @@
     },
     {
       "dayType": "holiday",
+      "hour": 22,
+      "stopSeq": 5,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
       "hour": 23,
       "stopSeq": 5,
       "boardings": 0.2
@@ -11336,6 +12218,24 @@
       "hour": 0,
       "stopSeq": 6,
       "boardings": 2.4
+    },
+    {
+      "dayType": "holiday",
+      "hour": 1,
+      "stopSeq": 6,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 2,
+      "stopSeq": 6,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 3,
+      "stopSeq": 6,
+      "boardings": 0
     },
     {
       "dayType": "holiday",
@@ -11465,6 +12365,24 @@
     },
     {
       "dayType": "holiday",
+      "hour": 1,
+      "stopSeq": 7,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 2,
+      "stopSeq": 7,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 3,
+      "stopSeq": 7,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
       "hour": 4,
       "stopSeq": 7,
       "boardings": 0.8
@@ -11588,6 +12506,24 @@
       "hour": 0,
       "stopSeq": 8,
       "boardings": 1
+    },
+    {
+      "dayType": "holiday",
+      "hour": 1,
+      "stopSeq": 8,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 2,
+      "stopSeq": 8,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 3,
+      "stopSeq": 8,
+      "boardings": 0
     },
     {
       "dayType": "holiday",
@@ -11717,6 +12653,24 @@
     },
     {
       "dayType": "holiday",
+      "hour": 1,
+      "stopSeq": 9,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 2,
+      "stopSeq": 9,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 3,
+      "stopSeq": 9,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
       "hour": 4,
       "stopSeq": 9,
       "boardings": 1.2
@@ -11837,9 +12791,123 @@
     },
     {
       "dayType": "holiday",
+      "hour": 0,
+      "stopSeq": 10,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 1,
+      "stopSeq": 10,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 2,
+      "stopSeq": 10,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 3,
+      "stopSeq": 10,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 4,
+      "stopSeq": 10,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 5,
+      "stopSeq": 10,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 6,
+      "stopSeq": 10,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 7,
+      "stopSeq": 10,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
       "hour": 8,
       "stopSeq": 10,
       "boardings": 0.2
+    },
+    {
+      "dayType": "holiday",
+      "hour": 9,
+      "stopSeq": 10,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 10,
+      "stopSeq": 10,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 11,
+      "stopSeq": 10,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 12,
+      "stopSeq": 10,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 13,
+      "stopSeq": 10,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 14,
+      "stopSeq": 10,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 15,
+      "stopSeq": 10,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 16,
+      "stopSeq": 10,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 17,
+      "stopSeq": 10,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 18,
+      "stopSeq": 10,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 19,
+      "stopSeq": 10,
+      "boardings": 0
     },
     {
       "dayType": "holiday",
@@ -11861,6 +12929,12 @@
     },
     {
       "dayType": "holiday",
+      "hour": 23,
+      "stopSeq": 10,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
       "hour": 0,
       "stopSeq": 11,
       "boardings": 14.6
@@ -11870,6 +12944,18 @@
       "hour": 1,
       "stopSeq": 11,
       "boardings": 0.6
+    },
+    {
+      "dayType": "holiday",
+      "hour": 2,
+      "stopSeq": 11,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 3,
+      "stopSeq": 11,
+      "boardings": 0
     },
     {
       "dayType": "holiday",
@@ -11996,6 +13082,24 @@
       "hour": 0,
       "stopSeq": 12,
       "boardings": 0.6
+    },
+    {
+      "dayType": "holiday",
+      "hour": 1,
+      "stopSeq": 12,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 2,
+      "stopSeq": 12,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 3,
+      "stopSeq": 12,
+      "boardings": 0
     },
     {
       "dayType": "holiday",
@@ -12128,6 +13232,18 @@
       "hour": 1,
       "stopSeq": 13,
       "boardings": 0.2
+    },
+    {
+      "dayType": "holiday",
+      "hour": 2,
+      "stopSeq": 13,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 3,
+      "stopSeq": 13,
+      "boardings": 0
     },
     {
       "dayType": "holiday",
@@ -12263,6 +13379,18 @@
     },
     {
       "dayType": "holiday",
+      "hour": 2,
+      "stopSeq": 14,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 3,
+      "stopSeq": 14,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
       "hour": 4,
       "stopSeq": 14,
       "boardings": 0.6
@@ -12380,6 +13508,30 @@
       "hour": 23,
       "stopSeq": 14,
       "boardings": 1.4
+    },
+    {
+      "dayType": "holiday",
+      "hour": 0,
+      "stopSeq": 15,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 1,
+      "stopSeq": 15,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 2,
+      "stopSeq": 15,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 3,
+      "stopSeq": 15,
+      "boardings": 0
     },
     {
       "dayType": "holiday",
@@ -12503,6 +13655,30 @@
     },
     {
       "dayType": "holiday",
+      "hour": 0,
+      "stopSeq": 16,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 1,
+      "stopSeq": 16,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 2,
+      "stopSeq": 16,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 3,
+      "stopSeq": 16,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
       "hour": 4,
       "stopSeq": 16,
       "boardings": 0.6
@@ -12611,6 +13787,60 @@
     },
     {
       "dayType": "holiday",
+      "hour": 22,
+      "stopSeq": 16,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 23,
+      "stopSeq": 16,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 0,
+      "stopSeq": 17,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 1,
+      "stopSeq": 17,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 2,
+      "stopSeq": 17,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 3,
+      "stopSeq": 17,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 4,
+      "stopSeq": 17,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 5,
+      "stopSeq": 17,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 6,
+      "stopSeq": 17,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
       "hour": 7,
       "stopSeq": 17,
       "boardings": 0.2
@@ -12620,6 +13850,72 @@
       "hour": 8,
       "stopSeq": 17,
       "boardings": 0.2
+    },
+    {
+      "dayType": "holiday",
+      "hour": 9,
+      "stopSeq": 17,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 10,
+      "stopSeq": 17,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 11,
+      "stopSeq": 17,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 12,
+      "stopSeq": 17,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 13,
+      "stopSeq": 17,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 14,
+      "stopSeq": 17,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 15,
+      "stopSeq": 17,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 16,
+      "stopSeq": 17,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 17,
+      "stopSeq": 17,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 18,
+      "stopSeq": 17,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 19,
+      "stopSeq": 17,
+      "boardings": 0
     },
     {
       "dayType": "holiday",
@@ -12635,9 +13931,39 @@
     },
     {
       "dayType": "holiday",
+      "hour": 22,
+      "stopSeq": 17,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
       "hour": 23,
       "stopSeq": 17,
       "boardings": 0.2
+    },
+    {
+      "dayType": "holiday",
+      "hour": 0,
+      "stopSeq": 18,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 1,
+      "stopSeq": 18,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 2,
+      "stopSeq": 18,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 3,
+      "stopSeq": 18,
+      "boardings": 0
     },
     {
       "dayType": "holiday",
@@ -12749,9 +14075,63 @@
     },
     {
       "dayType": "holiday",
+      "hour": 22,
+      "stopSeq": 18,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 23,
+      "stopSeq": 18,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 0,
+      "stopSeq": 19,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 1,
+      "stopSeq": 19,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 2,
+      "stopSeq": 19,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 3,
+      "stopSeq": 19,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 4,
+      "stopSeq": 19,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 5,
+      "stopSeq": 19,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
       "hour": 6,
       "stopSeq": 19,
       "boardings": 0.2
+    },
+    {
+      "dayType": "holiday",
+      "hour": 7,
+      "stopSeq": 19,
+      "boardings": 0
     },
     {
       "dayType": "holiday",
@@ -12773,6 +14153,30 @@
     },
     {
       "dayType": "holiday",
+      "hour": 11,
+      "stopSeq": 19,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 12,
+      "stopSeq": 19,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 13,
+      "stopSeq": 19,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 14,
+      "stopSeq": 19,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
       "hour": 15,
       "stopSeq": 19,
       "boardings": 1
@@ -12791,6 +14195,12 @@
     },
     {
       "dayType": "holiday",
+      "hour": 18,
+      "stopSeq": 19,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
       "hour": 19,
       "stopSeq": 19,
       "boardings": 0.2
@@ -12806,6 +14216,18 @@
       "hour": 21,
       "stopSeq": 19,
       "boardings": 0.2
+    },
+    {
+      "dayType": "holiday",
+      "hour": 22,
+      "stopSeq": 19,
+      "boardings": 0
+    },
+    {
+      "dayType": "holiday",
+      "hour": 23,
+      "stopSeq": 19,
+      "boardings": 0
     }
   ],
   "avgTripM": {

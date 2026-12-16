@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Assumptions, DayType, RouteData } from '../lib/types';
 import { formatHour } from '../lib/congestion';
+import { ADDED_BUS_FUELS, FUEL_LABEL, addedBusFactor } from '../lib/fuels';
 import {
   canStart,
   currentHeadways,
@@ -26,6 +27,8 @@ type Props = {
 
 const fmtMin = (m: number) => `${m.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}분`;
 const fmtTrips = (n: number) => n.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
+const fmtG = (g?: number) =>
+  g === undefined ? '값 없음' : `${Math.round(g).toLocaleString('ko-KR')}g`;
 const pct = (r: number) => `${Math.round(r * 100)}%`;
 
 // 패널에 보여 줄 미리 정한 구간. 직접 고르기와 역할이 겹치는 '청라 중심부'는 뺐다
@@ -176,6 +179,38 @@ export default function ScenarioPanel({ route, assumptions, value, onChange }: P
         )}
       </Field>
 
+      <Field label="늘리는 버스">
+        <div className="segmented" role="group" aria-label="늘리는 버스">
+          {ADDED_BUS_FUELS.map((f) => (
+            <button
+              key={f}
+              type="button"
+              aria-pressed={value.addedBusFuel === f}
+              onClick={() => set({ addedBusFuel: f })}
+            >
+              {FUEL_LABEL[f]}
+            </button>
+          ))}
+        </div>
+        <Hint>
+          {value.addedBusFuel === 'cng' ? (
+            <>
+              701번과 같은 CNG 버스예요. 1km에{' '}
+              <strong>{fmtG(assumptions.busEmissionFactor.value?.gPerKm)}</strong>을 내요.
+            </>
+          ) : (
+            <>
+              새로 넣는 버스만 {FUEL_LABEL[value.addedBusFuel]}버스로 계산하고 지금 다니는 버스는
+              CNG 그대로예요. 1km에{' '}
+              <strong>
+                {fmtG(addedBusFactor(assumptions, value.addedBusFuel)?.value?.gPerKm)}
+              </strong>
+              을 내요({value.addedBusFuel === 'electric' ? '발전' : '수소 생산'} 배출 포함).
+            </>
+          )}
+        </Hint>
+      </Field>
+
       <Field
         label="승용차 운전자 전환율"
         output={pct(value.shiftRatio)}
@@ -204,7 +239,7 @@ export default function ScenarioPanel({ route, assumptions, value, onChange }: P
           <strong>
             {pct(typicalLow)}~{pct(typicalHigh)}
           </strong>
-          예요(TCRP Report 95). 701번 실측값은 아직 없어요.
+          예요(TCRP Report 95).
         </Hint>
       </Field>
     </section>

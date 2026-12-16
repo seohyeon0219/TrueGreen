@@ -330,6 +330,8 @@ def build_hourly(stops, segments, dates):
         missing_rt = [pair(g) for g in segments if pair(g) not in run]
         if missing_rt:
             notes.append(f"{t}: 운행시간 없는 구간 {len(missing_rt)}개 ({', '.join(missing_rt)})")
+        # 노선이 한 구간이라도 운행한 시간. 이 시간에 운행 0회인 구간은 관측된 0으로 남긴다
+        active = {h for r in trips.values() for h in range(24) if r[h]}
         for g in segments:
             # 구간 trips = 도착 정류장(toSeq)의 운행횟수. 기점(1번)은 출발·도착이 겹쳐 2배로 세지므로 쓰지 않음
             tv = trips.get(g["toSeq"]) or trips.get(g["fromSeq"])
@@ -338,7 +340,9 @@ def build_hourly(stops, segments, dates):
             for h in range(24):
                 tr = tv[h] if tv else 0.0
                 o = ov[h] if ov else None
-                if not tr and not o:
+                # 운행 0회도 관측값이다. 빠뜨리면 simulate가 지금 버스 배출을 미산출로 만든다.
+                # 노선 전체가 쉬는 시간(새벽)만 행을 만들지 않는다
+                if not tr and not o and not (tv and h in active):
                     continue
                 rt = rv[h] if rv and rv[h] else None
                 spd = (g["distanceM"] / 1000) / (rt / 3600) if rt else None
@@ -373,7 +377,8 @@ def build_boardings(stops, hourly_segments, dates):
                 notes.append(f"승차 정류장 이름 불일치: {i + 1}번째 '{r['n']}' ≠ '{s['name']}'")
                 continue
             for h in range(24):
-                if r["v"][h]:
+                # 0도 관측값이다. 빠뜨리면 simulate가 결측으로 보고 그 시간 전체를 미산출로 만든다
+                if r["v"][h] is not None:
                     out.append({"dayType": t, "hour": h, "stopSeq": s["seq"], "boardings": round(r["v"][h], 1)})
     return out
 

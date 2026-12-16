@@ -1,7 +1,9 @@
 import route from './data/route.json';
 import assumptions from './data/assumptions.json';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { simulate } from './lib/simulate';
+import { ADDED_BUS_FUELS, FUEL_LABEL } from './lib/fuels';
+import { breakEvenLine, type BreakEvenLine } from './lib/breakeven';
 import { formatHour, type CongestionMetric } from './lib/congestion';
 import {
   clampHeadway,
@@ -21,6 +23,7 @@ import ScenarioPanel from './components/ScenarioPanel';
 import ResultCard, { type Outcome } from './components/ResultCard';
 import BreakEvenChart from './components/BreakEvenChart';
 import AssumptionPanel from './components/AssumptionPanel';
+import PaneResizer from './components/PaneResizer';
 
 const ROUTE = route as RouteData;
 const ASSUMPTIONS = assumptions as Assumptions;
@@ -37,11 +40,47 @@ function initialInput(): ScenarioInput {
     ...base,
     newHeadwayMin: clampHeadway(range.max ?? range.min, range),
     shiftRatio: ASSUMPTIONS.shiftRatio.slider.default,
+    addedBusFuel: 'cng',
   };
+}
+
+// 결과 창 너비 (px). styles.css의 --results-w 기본값과 같다
+const RESULTS_W = 352;
+const RESULTS_MIN = 300;
+const RESULTS_KEY = 'truegreen.resultsWidth';
+// 지도 칸이 너무 좁아지지 않게 결과 창은 화면의 절반까지만 넓힌다
+const resultsMax = () => Math.max(RESULTS_MIN, Math.round(window.innerWidth * 0.5));
+
+// 사생활 보호 모드처럼 저장소를 막은 브라우저에서는 localStorage가 예외를 던진다.
+// 그때는 저장 없이 기본 너비로 동작한다
+function savedResultsWidth() {
+  let saved = NaN;
+  try {
+    saved = Number(localStorage.getItem(RESULTS_KEY));
+  } catch {
+    return RESULTS_W;
+  }
+  return Number.isFinite(saved) && saved >= RESULTS_MIN ? Math.min(saved, resultsMax()) : RESULTS_W;
 }
 
 export default function App() {
   const [input, setInput] = useState<ScenarioInput>(initialInput);
+  const [resultsWidth, setResultsWidth] = useState(savedResultsWidth);
+  const [maxWidth, setMaxWidth] = useState(resultsMax);
+  useEffect(() => {
+    try {
+      localStorage.setItem(RESULTS_KEY, String(resultsWidth));
+    } catch {
+      // 저장하지 못해도 이번 화면에서는 끈 너비를 그대로 쓴다
+    }
+  }, [resultsWidth]);
+  // 창을 줄이면 결과 창이 지도를 밀어내지 않게 상한을 다시 잰다
+  useEffect(() => {
+    const onResize = () => setMaxWidth(resultsMax());
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  const shownWidth = Math.min(resultsWidth, maxWidth);
 
   const outcome = useMemo((): Outcome => {
     // 직접 고르기에서 끝 정류장을 아직 고르지 않았으면 계산하지 않는다
@@ -53,12 +92,49 @@ export default function App() {
             : '끝 정류장을 고르면 계산해요.',
       };
     }
+    // 지금 배차는 각 방향 첫 구간의 운행횟수로 정한다(assumptions newHeadwayMin).
+    // 그 구간이 이 시간에 운행하지 않으면 늘릴 기준이 없어 계산 결과가 대부분 비므로 이유를 알려 준다
+    const headways = currentHeadways(
+      ROUTE,
+      input.dayType,
+      input.hour,
+      input.scopeId,
+      input.stopRange,
+    );
+    const unknown = headways.filter((h) => h.headwayMin === null);
+    if (unknown.length) {
+      return {
+        notice:
+          unknown.length === headways.length
+            ? '이 시간엔 운행 정보가 부족해 계산하지 않아요. 고른 구간에 운행 기록이 없어요.'
+            : `이 시간엔 운행 정보가 부족해 계산하지 않아요. ${unknown
+                .map((h) => (h.dir === 'up' ? '상행' : '하행'))
+                .join('·')} 첫 구간에 운행 기록이 없어 지금 배차를 알 수 없어요.`,
+      };
+    }
     try {
       return { result: simulate(route as SimulationRoute, ASSUMPTIONS, toScenario(input)) };
     } catch (e) {
       return { error: e instanceof Error ? e.message : '계산할 수 없는 조건이에요.' };
     }
   }, [input]);
+
+  // 손익분기 차트: 고른 연료와 비교용 다른 연료의 전환율-순감축 직선
+  const breakEvenLines = useMemo((): BreakEvenLine[] => {
+    if (!('result' in outcome)) return [];
+    const scenario = toScenario(input);
+    return ADDED_BUS_FUELS.map((fuel) =>
+      breakEvenLine(route as SimulationRoute, ASSUMPTIONS, scenario, fuel),
+    ).filter((l): l is BreakEvenLine => l !== null);
+  }, [input, outcome]);
+  const breakEvenEmpty =
+    'notice' in outcome
+      ? outcome.notice
+      : 'error' in outcome
+        ? outcome.error
+        : outcome.result.addedTrips === 0
+          ? '목표 배차를 지금보다 줄이면 그려요.'
+          : '배출량을 계산할 자료가 부족해 그리지 못했어요.';
 
   const scope = ROUTE.scopes.find((s) => s.id === input.scopeId);
   // 적용 구간. 직접 고르기에서 끝을 아직 안 골랐으면 흐리게 할 기준이 없으니 비워 둔다
@@ -103,10 +179,10 @@ export default function App() {
   const caption =
     'notice' in outcome
       ? `${when}, 해당 요일 1일 기준`
-      : `${when}, 목표 배차 ${input.newHeadwayMin.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}분, 전환율 ${Math.round(input.shiftRatio * 100)}%, 해당 요일 1일 기준`;
+      : `${when}, 목표 배차 ${input.newHeadwayMin.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}분, 전환율 ${Math.round(input.shiftRatio * 100)}%, ${input.addedBusFuel === 'cng' ? 'CNG 버스' : `${FUEL_LABEL[input.addedBusFuel]}버스`} 증차, 해당 요일 1일 기준`;
 
   return (
-    <div className="app">
+    <div className="app" style={{ '--results-w': `${shownWidth}px` } as React.CSSProperties}>
       <header className="app-header">
         <h1>
           TrueGreen <span>· {route.meta.routeNo}번 배차 시뮬레이터</span>
@@ -146,12 +222,50 @@ export default function App() {
         />
       </main>
 
+      <PaneResizer
+        width={shownWidth}
+        min={RESULTS_MIN}
+        max={maxWidth}
+        defaultWidth={RESULTS_W}
+        onChange={setResultsWidth}
+      />
+
       {/* 오른쪽: 결과 */}
       <aside className="app-results" aria-label="계산 결과">
         <h2 className="panel-title">결과</h2>
-        <ResultCard title={`${areaLabel} 배차 변경 결과`} caption={caption} outcome={outcome} />
-        <BreakEvenChart />
-        <AssumptionPanel />
+        <ResultCard
+          title={`${areaLabel} 배차 변경 결과`}
+          caption={caption}
+          outcome={outcome}
+          shiftRatio={input.shiftRatio}
+          addedBusFuel={input.addedBusFuel}
+        />
+        <BreakEvenChart
+          lines={breakEvenLines}
+          fuel={input.addedBusFuel}
+          shiftRatio={input.shiftRatio}
+          typical={
+            ASSUMPTIONS.shiftRatio.value
+              ? [ASSUMPTIONS.shiftRatio.value[0], ASSUMPTIONS.shiftRatio.value[1]]
+              : null
+          }
+          emptyText={breakEvenEmpty}
+        />
+        <AssumptionPanel
+          assumptions={ASSUMPTIONS}
+          route={ROUTE}
+          dayType={input.dayType}
+          hour={input.hour}
+          addedBusFuel={input.addedBusFuel}
+          shiftRatio={input.shiftRatio}
+          headways={currentHeadways(
+            ROUTE,
+            input.dayType,
+            input.hour,
+            input.scopeId,
+            input.stopRange,
+          )}
+        />
       </aside>
     </div>
   );

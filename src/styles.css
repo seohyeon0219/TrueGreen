@@ -971,3 +971,519 @@ button {
 .heatmap-tip strong {
   color: var(--ink);
 }
+
+/* ─────────────── 결과 카드 ─────────────── */
+
+.result-card {
+  --rc-up: #a1462a; /* 배출 증가: 적갈색. 초록 강조색과 반대 방향을 뜻한다 */
+  --rc-car: #c7b48f; /* 승용차: 버스 계열 회녹색과 구분되는 마른 풀색 */
+  --rc-base: #c4ccc7;
+}
+
+/* 결론 한 줄: 숫자를 크게, 동사를 바로 옆에 둔다 */
+.app-results .rc-headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  margin: 14px 0 18px;
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.rc-amount {
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.rc-amount small {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.rc-verb {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.rc-down .rc-amount,
+.rc-down .rc-verb {
+  color: var(--green);
+}
+
+.rc-up .rc-amount,
+.rc-up .rc-verb {
+  color: var(--rc-up);
+}
+
+.app-results .rc-flat {
+  display: block;
+  font-weight: 600;
+}
+
+/* 원래·변경 후 막대 비교 */
+.rc-compare {
+  margin: 0 0 18px;
+}
+
+.rc-compare-head {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.rc-row {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+}
+
+.rc-row-label {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.rc-row-value {
+  text-align: right;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.rc-bar {
+  display: flex;
+  height: 14px;
+  background: var(--page);
+}
+
+.rc-seg {
+  height: 100%;
+  transition: width 240ms ease-out;
+}
+
+.rc-seg-base {
+  background: var(--rc-base);
+}
+
+.rc-seg-car {
+  background: var(--rc-car);
+}
+
+.rc-seg-bus {
+  background: var(--green);
+}
+
+.rc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.rc-legend li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.rc-legend i {
+  width: 10px;
+  height: 10px;
+}
+
+/* 손익분기: 지금 가정과 견준 설명 한 줄 */
+.rc-breakeven {
+  padding: 12px 0 2px;
+  border-top: 1px solid var(--line);
+}
+
+.rc-breakeven-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.rc-breakeven-line strong {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.app-results .rc-breakeven p {
+  margin: 4px 0 14px;
+}
+
+.app-results .rc-details dt,
+.app-results .rc-details dd {
+  min-height: 34px;
+  font-size: 13px;
+}
+
+.rc-missing {
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.app-results .rc-footnote {
+  margin: 12px 0 0;
+  font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-seg {
+    transition: none;
+  }
+}
+
+/* ─────────────── 손익분기 차트 ─────────────── */
+
+.be-figure {
+  margin: 4px 0 0;
+}
+
+.be-figure svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  font-family: inherit;
+}
+
+.be-gain {
+  fill: var(--green-tint);
+  opacity: 0.55;
+}
+
+.be-typical {
+  fill: var(--ink);
+  opacity: 0.045;
+}
+
+.be-typical-label {
+  font-size: 10px;
+  fill: var(--ink-2);
+}
+
+.be-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.be-zero {
+  stroke: var(--line-strong);
+  stroke-width: 1.25;
+}
+
+.be-tick,
+.be-side {
+  font-size: 10.5px;
+  fill: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.be-main line {
+  stroke: var(--green);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.be-main text {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--green);
+}
+
+.be-other line {
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.be-other text {
+  font-size: 11px;
+  fill: var(--ink-2);
+}
+
+.be-cross line {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.be-cross text {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.be-now line {
+  stroke: var(--ink);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+}
+
+.be-now circle {
+  fill: var(--surface);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.be-now text {
+  font-size: 11.5px;
+  font-weight: 700;
+  fill: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.be-figure figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.be-figure figcaption span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.be-figure figcaption strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.be-key {
+  display: inline-block;
+  width: 16px;
+  height: 0;
+  border-top: 2.5px solid var(--green);
+}
+
+.be-key-other {
+  border-top: 1.5px dashed var(--line-strong);
+}
+
+.app-results .be-figure .be-unit {
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.app-results .be-empty {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+/* ─────────────── 지도 | 결과 경계 끌기 ─────────────── */
+
+/* 결과 칸 왼쪽 끝에 겹쳐 놓는다. 결과 칸이 스크롤돼도 따라 움직이지 않는다 */
+.pane-resizer {
+  grid-area: results;
+  justify-self: start;
+  z-index: 500;
+  width: 10px;
+  margin-left: -5px;
+  cursor: col-resize;
+  touch-action: none;
+  position: relative;
+}
+
+.pane-resizer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 2px;
+  background: transparent;
+  transition: background-color 120ms;
+}
+
+.pane-resizer:hover::after,
+.pane-resizer:focus-visible::after,
+.is-resizing .pane-resizer::after {
+  background: var(--green);
+}
+
+.pane-resizer:focus-visible {
+  outline: none;
+}
+
+/* 끄는 동안 글자가 선택되거나 지도가 포인터를 가로채지 않게 한다 */
+.is-resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
+.is-resizing .app-main {
+  pointer-events: none;
+}
+
+@media (max-width: 1100px) {
+  .pane-resizer {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pane-resizer::after {
+    transition: none;
+  }
+}
+
+/* ─────────────── 가정값 패널 ─────────────── */
+
+.ap-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ap-list li {
+  border-top: 1px solid var(--line);
+}
+
+.ap-list summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1px 12px;
+  padding: 9px 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.ap-list summary::-webkit-details-marker {
+  display: none;
+}
+
+.ap-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+/* 펼침 표시: 이름 앞의 작은 삼각형 */
+.ap-name::before {
+  content: '';
+  flex: none;
+  width: 0;
+  height: 0;
+  border-left: 5px solid var(--line-strong);
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  transition: transform 120ms;
+}
+
+details[open] .ap-name::before {
+  transform: rotate(90deg);
+}
+
+.ap-value {
+  font-size: 14px;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ap-why {
+  grid-column: 1 / -1;
+  padding-left: 11px;
+  font-size: 12px;
+  color: var(--ink-2);
+  line-height: 1.45;
+}
+
+.ap-source {
+  margin: 0 0 10px 11px;
+  padding: 8px 10px;
+  background: var(--page);
+  font-size: 12px;
+}
+
+.app-results .ap-source p {
+  margin: 0 0 6px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.app-results .ap-source p:last-child {
+  margin-bottom: 0;
+}
+
+.ap-source a {
+  color: var(--green);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ap-name::before {
+    transition: none;
+  }
+}
+
+/* 계산 근거 펼치기 버튼: 제목 자리에 두고, 펼침 상태를 삼각형으로 보여 준다 */
+.ap-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ap-toggle::before {
+  content: '';
+  width: 0;
+  height: 0;
+  border-left: 6px solid var(--green);
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  transition: transform 120ms;
+}
+
+.ap-toggle[aria-expanded='true']::before {
+  transform: rotate(90deg);
+}
+
+.ap-toggle:hover {
+  color: var(--green);
+}
+
+.app-results .assumption-panel h2 {
+  margin: 0;
+}
+
+.app-results .assumption-panel h2 + div > p:first-child {
+  margin-top: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ap-toggle::before {
+    transition: none;
+  }
+}

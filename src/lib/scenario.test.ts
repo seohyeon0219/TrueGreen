@@ -102,6 +102,7 @@ describe('초기 화면 시나리오', () => {
         stopRange: null,
         newHeadwayMin: range.max!,
         shiftRatio: a.shiftRatio.slider.default,
+        addedBusFuel: 'cng' as const,
       }),
     );
     expect(result.addedRiders).toBe(0);
@@ -114,6 +115,7 @@ describe('초기 화면 시나리오', () => {
       scopeId: 'cheongna-core',
       stopRange: null,
       newHeadwayMin: 8,
+      addedBusFuel: 'cng' as const,
     };
     const low = simulate(route as SimulationRoute, a, toScenario({ ...base, shiftRatio: 0.33 }));
     const high = simulate(route as SimulationRoute, a, toScenario({ ...base, shiftRatio: 0.5 }));
@@ -129,6 +131,7 @@ const base = () => ({
   stopRange: null,
   newHeadwayMin: 8,
   shiftRatio: 0.33,
+  addedBusFuel: 'cng' as const,
 });
 
 describe('시작·끝 정류장 직접 고르기', () => {
@@ -199,6 +202,7 @@ describe('시작·끝 정류장 직접 고르기', () => {
       stopRange: { fromSeq: 8, toSeq: 9 },
       newHeadwayMin: 8,
       shiftRatio: 0.33,
+      addedBusFuel: 'cng' as const,
     };
     expect(toScenario(input).stopRange).toEqual({ fromSeq: 8, toSeq: 9 });
     expect(currentHeadways(data, 'weekday', 8, 'all', input.stopRange)).toHaveLength(1);
@@ -215,6 +219,7 @@ describe('updateInput', () => {
     stopRange: null,
     newHeadwayMin: 0,
     shiftRatio: 0.33,
+    addedBusFuel: 'cng' as const,
   };
   const current = (input: typeof start | ReturnType<typeof updateInput>) =>
     headwayRange(

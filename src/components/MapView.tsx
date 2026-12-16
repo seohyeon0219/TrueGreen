@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
   CircleMarker,
   MapContainer,
@@ -6,6 +6,7 @@ import {
   Polyline,
   TileLayer,
   Tooltip,
+  useMap,
   useMapEvents,
 } from 'react-leaflet';
 import type { LatLngBoundsExpression, LeafletMouseEvent, Map as LeafletMap } from 'leaflet';
@@ -163,6 +164,7 @@ export default function MapView({
         >
           <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} className="base-tiles" />
           <BlankClick onClick={() => onClearStops?.()} />
+          <FollowSize />
 
           {/* 강조 테두리는 혼잡도 선 아래 층(400보다 낮은 390)에 깐다. 나중에 추가돼도 선을 덮지 않는다.
               테두리는 각 선과 같은 경로·같은 평행 이동을 쓰고, 선 굵기보다 조금만 굵게 그린다. */}
@@ -575,5 +577,19 @@ function BlankClick({ onClick }: { onClick: () => void }) {
       onClick();
     },
   });
+  return null;
+}
+
+/**
+ * 결과 창 너비를 끌어서 바꾸면 창 크기는 그대로인 채 지도 칸만 바뀐다. Leaflet은 창 크기 변화만
+ * 감지하므로 칸 크기를 직접 지켜보고 다시 맞춘다(안 하면 늘어난 쪽 타일이 비어 보인다).
+ */
+function FollowSize() {
+  const map = useMap();
+  useEffect(() => {
+    const observer = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
   return null;
 }

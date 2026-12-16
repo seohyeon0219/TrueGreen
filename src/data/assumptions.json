@@ -149,9 +149,37 @@
     },
     "unit": "gCO₂/km",
     "adjustable": false,
-    "source": "인천연구원 표 5-4 https://www.ii.re.kr/storage/report/BB0000005330.pdf#page=182 및 JHNE 표 2 https://doi.org/10.7316/JHNE.2025.36.6.625",
+    "source": "인천연구원 표 5-4 (2017년 인천 CNG 시내버스 실연비 2.02 km/Nm³, 공차 포함) https://www.ii.re.kr/storage/report/BB0000005330.pdf#page=182 및 JHNE 표 2 도로부문 연료별 계수 (38.5 MJ/Nm³, 56,100 kgCO₂/TJ) https://doi.org/10.7316/JHNE.2025.36.6.625",
     "status": "가정",
-    "note": "CNG 순발열량 38.5 MJ/Nm³ × 56,100 kgCO₂/TJ ÷ 1,000 ÷ 인천 2017년 실제연비 2.02 km/Nm³. 영업·공차·회차 공통값이다. 701번 차량별 연비와 증차분 연료는 미확인이다."
+    "note": "38.5 MJ/Nm³ × 56,100 kgCO₂/TJ ÷ 1,000 ÷ 2.02 km/Nm³ = 1,069.23 gCO₂/km. 기존 운행과 CNG 증차분 공통이며 영업·공차·회차에 같은 값을 쓴다. 교차검증: 2,029 gCO₂/Nm³ ÷ 2.05 km/Nm³ = 989.8 gCO₂/km. 시험 모드(NIER-06) 값 721 g/km는 실운행보다 낮아 쓰지 않는다. 차량 연소 CO₂만 센다."
+  },
+  "electricBusEmissionFactor": {
+    "key": "electricBusEmissionFactor",
+    "label": "증차 전기버스 배출계수",
+    "value": {
+      "form": "constant",
+      "fuel": "electric",
+      "gPerKm": 596.1428571428572
+    },
+    "unit": "gCO₂/km",
+    "adjustable": false,
+    "source": "2023년 국가 전력배출계수 0.4173 kgCO₂/kWh (2025년 12월 공표) https://www.kukinews.com/article/view/kuk202512180131 및 서울 시내버스 노선 실주행 전비 0.7 km/kWh https://koreascience.kr/article/JAKO202029462558346.pdf",
+    "status": "원문 확인",
+    "note": "0.4173 kgCO₂/kWh × 1,000 ÷ 0.7 km/kWh = 596.14 gCO₂/km. 증차분에만 적용하고 기존 운행은 CNG 계수를 유지한다. 발전 배출을 포함한다. 이전 임시값은 0.4173 × 1,000 ÷ 1.2 ÷ 0.9 = 386.39 gCO₂/km(실주행 전비 1.2, 충전효율 0.9는 팀 가정)였다."
+  },
+  "hydrogenBusEmissionFactor": {
+    "key": "hydrogenBusEmissionFactor",
+    "label": "증차 수소버스 배출계수",
+    "value": {
+      "form": "constant",
+      "fuel": "hydrogen",
+      "gPerKm": 700.9230769230769
+    },
+    "unit": "gCO₂/km",
+    "adjustable": false,
+    "source": "한국가스공사 「국내 수소 생산에 따른 CO₂ 발생량 분석」(2019) 표 2, 천연가스 개질 11.39 kgCO₂/kgH₂ https://koreascience.kr/article/JAKO201921358167174.pdf 및 한국교통연구원 자료 수소버스 연비 16.25 km/kgH₂ https://www.gasnews.com/news/articleView.html?idxno=107754",
+    "status": "원문 확인",
+    "note": "11.39 kgCO₂/kgH₂ × 1,000 ÷ 16.25 km/kgH₂ = 700.92 gCO₂/km. 천연가스 개질(그레이수소) 기준이며 수소 생산 배출을 포함한다. 재생에너지 수전해(그린수소)라면 약 0 gCO₂/km이지만 선택지로 두지 않는다. 증차분에만 적용한다."
   },
   "carEmissionFactor": {
     "key": "carEmissionFactor",
