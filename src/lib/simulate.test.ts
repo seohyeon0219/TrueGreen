@@ -26,13 +26,15 @@ const withTurns: SimulationRoute = {
 describe('701번 1차 배차 계산', () => {
   it('청라 중심부 평일 8시의 수요와 CNG 시나리오를 원자료로 검산한다', () => {
     const r = simulate(route, assumptions, scenario);
-    expect(r.addedRiders).toBeCloseTo(3.16682, 5);
-    expect(r.carTripsAvoided).toBeCloseTo(1.04505, 5);
-    expect(r.addedTrips).toBeCloseTo(0.25);
-    expect(r.ridershipChangeRate).toBeCloseTo(3.16682 / 299, 6);
+    // 상행 H0 10.43분 → 10분(0.25회 추가). 같은 순환으로 하행도 6.85 → 7.10회가 되어
+    // 8.76분 → 8.45분이 된다(탄력성 −0.22). 상행 3.16682 + 하행 1.09881
+    expect(r.addedRiders).toBeCloseTo(4.26564, 5);
+    expect(r.carTripsAvoided).toBeCloseTo(4.26564 * 0.33, 5);
+    expect(r.addedTrips).toBeCloseTo(0.5);
+    expect(r.ridershipChangeRate).toBeCloseTo(4.26564 / 299, 6);
     const km = (1155 + 659 + 652 + 585 + 918 + 1116 + 965 + 1098) / 1000;
     const busKg = (0.25 * km * 38.5 * 56100) / 1e6 / 2.02;
-    const carKg = (3.166824237 * 3.544 * 1446.3728 * 23.8 ** -0.5793) / 1000;
+    const carKg = (4.265636760 * 3.544 * 1446.3728 * 23.8 ** -0.5793) / 1000;
     expect(r.addedBusKm).toBeCloseTo(1.787, 6);
     expect(r.addedBusKg).toBeCloseTo(busKg, 8);
     expect(r.avoidedCarKg).toBeCloseTo(carKg * 0.33, 8);
@@ -82,7 +84,7 @@ describe('701번 1차 배차 계산', () => {
     expect(missing.avoidedCarKg).toBeNull();
     expect(missing.addedBusKg).toBeNull();
     expect(missing.netKg).toBeNull();
-    expect(missing.addedRiders).toBeCloseTo(3.16682, 5);
+    expect(missing.addedRiders).toBeCloseTo(4.26564, 5);
   });
 
   it('한 방향만 영업하는 추가편의 공차 복귀와 양 끝 연결 거리를 한 번씩 센다', () => {
@@ -101,7 +103,7 @@ describe('701번 1차 배차 계산', () => {
     expect(reverse.addedBusKm).toBeCloseTo((7.5 - 6.85) * 4.194);
   });
 
-  it('양방향 영업에서는 같은 순환을 두 번 세지 않고 증가 승차는 방향별로 합산한다', () => {
+  it('양방향 영업에서는 같은 순환을 두 번 세지 않고, 순환마다 두 방향 모두 영업한다', () => {
     const pair = {
       ...withTurns,
       scopes: [{ id: 'pair', label: '롯데마트↔초은고', segmentIdx: [7, 11], turnaroundM: null }],
@@ -111,8 +113,10 @@ describe('701번 1차 배차 계산', () => {
     const up = simulate(pair, assumptions, { ...s, stopRange: { fromSeq: 8, toSeq: 9 } });
     const down = simulate(pair, assumptions, { ...s, stopRange: { fromSeq: 12, toSeq: 13 } });
     expect(both.addedBusKm).toBeCloseTo(2.5 * 4.194);
-    expect(both.addedTrips).toBeCloseTo(2.5 + 0.65);
-    expect(both.addedRiders).toBeCloseTo(up.addedRiders! + down.addedRiders!);
+    expect(both.addedTrips).toBeCloseTo(2.5 * 2);
+    // 하행은 목표(0.65회)보다 많은 2.5회가 늘어나므로 하행만 고른 경우보다 승차가 더 는다
+    expect(up.addedTrips).toBeCloseTo(2.5);
+    expect(both.addedRiders).toBeGreaterThan(up.addedRiders! + down.addedRiders!);
   });
 
   it('검산용 계수로 8단계 부호, 단위, 전환율에 독립적인 손익분기를 확인한다', () => {

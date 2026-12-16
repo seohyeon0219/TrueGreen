@@ -119,11 +119,24 @@ function selectLegs(
   };
 }
 
-function demand(trips: Value, target: number, boardings: Value, a: Assumptions, override?: number) {
-  if (!valid(trips) || trips === 0) return { extra: null, riders: null };
+// 목표 배차까지 필요한 추가 영업 편수 (회/시간). 이미 목표보다 자주 오면 0
+function extraTrips(trips: Value, target: number): Value {
+  if (!valid(trips) || trips === 0) return null;
+  return 60 / trips <= target ? 0 : 60 / target - trips;
+}
+
+// 한 방향에 영업편을 added회 더했을 때의 승차 증가 (중간점 탄력성)
+function ridersGained(
+  trips: Value,
+  added: Value,
+  boardings: Value,
+  a: Assumptions,
+  override?: number,
+): Value {
+  if (!valid(trips) || trips === 0 || added === null) return null;
+  if (added === 0) return 0;
   const h0 = 60 / trips;
-  if (h0 <= target) return { extra: 0, riders: 0 };
-  const extra = 60 / target - trips;
+  const h1 = 60 / (trips + added);
   const band = a.headwayElasticity.value?.find(
     (b) =>
       (b.minHeadwayMin === null || h0 >= b.minHeadwayMin) &&
@@ -132,10 +145,9 @@ function demand(trips: Value, target: number, boardings: Value, a: Assumptions, 
         (b.inclusiveMax && h0 === b.maxHeadwayMin)),
   );
   const elasticity = override ?? band?.value;
-  if (elasticity === undefined || a.elasticityMethod.value !== 'midpoint')
-    return { extra, riders: null };
-  const k = (elasticity * (target - h0)) / (target + h0);
-  return { extra, riders: Math.abs(k) < 1 ? product(boardings, (2 * k) / (1 - k)) : null };
+  if (elasticity === undefined || a.elasticityMethod.value !== 'midpoint') return null;
+  const k = (elasticity * (h1 - h0)) / (h1 + h0);
+  return Math.abs(k) < 1 ? product(boardings, (2 * k) / (1 - k)) : null;
 }
 
 export function simulate(route: SimulationRoute, a: Assumptions, scenario: Scenario): Result {
@@ -179,20 +191,18 @@ export function simulate(route: SimulationRoute, a: Assumptions, scenario: Scena
     const service = legs
       .filter((leg) => leg.inService)
       .map((leg) => {
-        const boardings = sum(leg.segments.map((s) => stops.get(s.fromSeq) ?? null));
+        const trips = segments.get(leg.segments[0].idx)?.trips ?? null;
         return {
-          boardings,
-          ...demand(
-            segments.get(leg.segments[0].idx)?.trips ?? null,
-            target,
-            boardings,
-            a,
-            elasticity,
-          ),
+          trips,
+          boardings: sum(leg.segments.map((s) => stops.get(s.fromSeq) ?? null)),
+          extra: extraTrips(trips, target),
         };
       });
     const extras = service.map((s) => s.extra);
     const cycles = extras.every((n): n is number => n !== null) ? Math.max(...extras) : null;
+    // 같은 차량이 순환마다 두 방향을 모두 영업하므로, 덜 모자란 방향도 cycles만큼 더 자주 온다.
+    // 그 방향의 승차도 목표 배차가 아니라 실제로 늘어난 편수로 계산한다
+    const riderRows = service.map((s) => ridersGained(s.trips, cycles, s.boardings, a, elasticity));
     const driven = legs.flatMap((leg) =>
       leg.segments.map((s) => ({
         distanceM: s.distanceM,
@@ -215,7 +225,7 @@ export function simulate(route: SimulationRoute, a: Assumptions, scenario: Scena
           }),
         ),
     );
-    const riders = sum(service.map((s) => s.riders));
+    const riders = sum(riderRows);
     const periods = a.carSpeedHours.value;
     const period =
       periods &&
@@ -224,7 +234,7 @@ export function simulate(route: SimulationRoute, a: Assumptions, scenario: Scena
     const carRate = factorAt(a.carEmissionFactor.value, speed);
     const carAt100 = product(product(riders, distance), carRate);
     return {
-      trips: sum(extras),
+      trips: product(cycles, service.length),
       km: product(cycles, km),
       kg: product(cycles, busKg),
       current,
