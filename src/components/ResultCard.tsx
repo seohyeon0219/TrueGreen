@@ -26,7 +26,7 @@ function show(value: number | null, format: (v: number) => string, unit: string)
 
 /** 순배출 변화를 한 문장으로. 감축이면 초록, 증가면 적갈색으로 칠한다 */
 function Headline({ result }: { result: Result }) {
-  const { reducedKg, baselineKg, addedTrips } = result;
+  const { reducedKg, addedTrips } = result;
   if (addedTrips === 0) {
     return (
       <p className="rc-headline rc-flat">
@@ -42,7 +42,6 @@ function Headline({ result }: { result: Result }) {
     );
   }
   const down = reducedKg > 0;
-  const share = baselineKg ? Math.abs(reducedKg) / baselineKg : null;
   return (
     <p className={`rc-headline ${down ? 'rc-down' : 'rc-up'}`}>
       <span className="rc-amount">
@@ -50,11 +49,6 @@ function Headline({ result }: { result: Result }) {
         <small> kgCO₂</small>
       </span>
       <span className="rc-verb">{reducedKg === 0 ? '그대로예요' : down ? '줄어요' : '늘어요'}</span>
-      {share !== null && reducedKg !== 0 && (
-        <span className="rc-share">
-          원래 배출량보다 {percent(share)} {down ? '적어요' : '많아요'}
-        </span>
-      )}
     </p>
   );
 }

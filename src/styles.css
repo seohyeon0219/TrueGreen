@@ -1010,13 +1010,6 @@ button {
   font-weight: 700;
 }
 
-.rc-share {
-  flex-basis: 100%;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--ink-2);
-}
-
 .rc-down .rc-amount,
 .rc-down .rc-verb {
   color: var(--green);
