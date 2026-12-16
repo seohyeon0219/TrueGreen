@@ -260,9 +260,9 @@ button {
   background: #e9ece9;
 }
 
-/* 배경 지도를 흐리게 해서 노선 색이 먼저 보이게 한다 */
+/* 배경 지도는 컬러로 두되 채도를 조금 낮춰 파란 노선 색이 먼저 보이게 한다 */
 .base-tiles {
-  filter: grayscale(1) contrast(0.85) brightness(1.06);
+  filter: saturate(0.6) contrast(0.9) brightness(1.05);
 }
 
 .leaflet-interactive {
